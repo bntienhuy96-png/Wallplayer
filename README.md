@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/thumbnail.png" alt="Wallplayer" width="100%">
+  <img src="docs/banner.jpg" alt="Wallplayer — your wallpaper, playing" width="100%">
 </p>
 
 <h3 align="center">Your wallpaper, playing.</h3>
@@ -24,7 +24,7 @@ Wallplayer lives *behind* your desktop icons, the same way Wallpaper Engine does
 
 | | |
 |---|---|
-| **Smart search** | Songs, **Singers** and **Playlists** in one box — tabs *All · Songs · Singers · Playlists*, typing suggestions, YouTube Music, SoundCloud and Spotify. |
+| **Smart search** | Songs, **Singers** and **Playlists** in one box — tabs *All · Songs · Singers · Playlists*, typing suggestions, YouTube Music, SoundCloud and Spotify. Opened empty, it shows **Music for you**: the playlists YouTube picks for your account under Home → Music. |
 | **Continue Playing** | Pick one song and the queue becomes YouTube’s own **Mix** for it (personal when signed in), and it keeps going like on YouTube. A **History** button flips it to *History Playing* (last 100 songs). |
 | **TikTok** | A TikTok channel made for it: one vertical video at a time, scroll or ↑ ↓ for the next, *Auto scroll* on or off, *For You* (yours when signed in) or any search, with *Up next*, the video's details, and Like · Comments · Save · Share beside it. |
 | **Synced lyrics** | Found automatically online (LRCLIB, NetEase, Genius), timed to the song — **word by word** when NetEase has it — with a second-language subtitle line and per-song offset (`[` `]`). 14 effects, including an **Apple Music**-style scrolling view. |
@@ -40,14 +40,22 @@ Wallplayer lives *behind* your desktop icons, the same way Wallpaper Engine does
 
 ## Download
 
-Download `Wallplayer-Windows-x64.zip` from [Releases](https://github.com/lehuynhtan17/Wallplayer/releases).
+Download the zip for your system from [Releases](https://github.com/lehuynhtan17/Wallplayer/releases):
+
+| System | File |
+|---|---|
+| Windows 10 / 11 (64-bit) | `Wallplayer-Windows-x64.zip` |
+| Linux, 64-bit (preview) | `Wallplayer-Linux-x64.zip` |
+| macOS, Apple silicon and Intel (preview) | `Wallplayer-macOS.zip` |
+
+The Linux and macOS builds are previews, not yet tried on real machines: see *Linux and macOS* in [`GUIDE.txt`](GUIDE.txt). The quick start below is for Windows.
 Release notes for each version are in [`CHANGELOG.md`](CHANGELOG.md).
 See the [Code signing policy](CODE_SIGNING.md).
 
 ## Quick start
 
 1. Unzip `Wallplayer-Windows-x64.zip` and keep the files in the `Wallplayer` folder together.
-2. Run `Wallplayer.exe`. It needs the Microsoft Edge **WebView2 Runtime**, which Windows 11 and most Windows 10 PCs already have.
+2. Run `Wallplayer.exe` (Windows may show *Windows protected your PC* because the exe is not signed yet: *More info → Run anyway*, or right-click → Properties → *Unblock* first). It needs the Microsoft Edge **WebView2 Runtime**, which Windows 11 and most Windows 10 PCs already have.
 3. Press **Ctrl + Alt + Space** and search. Everything else is in the tray icon and in Settings (the ··· button at the end of the player bar). [`GUIDE.txt`](GUIDE.txt) is the full user guide ([Vietnamese](HUONG-DAN.txt)).
 
 > Press **Ctrl + Shift + D** to run the built-in self-test if something Windows-specific misbehaves.
@@ -70,8 +78,9 @@ See the [Code signing policy](CODE_SIGNING.md).
 
 Platform behaviour: YouTube Music/Automatic play in-app through the YouTube IFrame player
 (video doubles as wallpaper); Spotify opens `spotify:search:`; Apple Music, Spotify Web
-Player, SoundCloud and Amazon Music open their search/track page. Whatever plays is picked
-up again through Windows media sessions.
+Player, SoundCloud and Amazon Music open their search/track page. A song started from Wallplayer
+in another app is picked up again through Windows media sessions; anything else playing in other
+apps (a browser tab, a game) is ignored.
 
 ## Build
 
@@ -96,7 +105,7 @@ Preview the UI without building: open `ui/index.html` in Chrome/Edge.
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Releases are **not code-signed yet**, so Windows SmartScreen may warn the first time (*More info → Run anyway*). The SignPath Foundation open-source programme declined the project for now; signing will come back when there is a certificate.
 Committers and reviewers: [lehuynhtan17](https://github.com/lehuynhtan17). Approvers: [lehuynhtan17](https://github.com/lehuynhtan17).
 Details in [`CODE_SIGNING.md`](CODE_SIGNING.md).
 
@@ -107,8 +116,8 @@ This program will not transfer any information to other networked systems unless
 ## Releasing
 
 1. Write the release notes under a new `## x.y.z` heading in `CHANGELOG.md` and set the same version in `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
-2. Push to `main`. GitHub Actions builds `Wallplayer.exe`; download the build from the run to test it on Windows.
-3. Open **Actions → Build and release → Run workflow**, tick *Publish a release* (or push a tag `Vx.y.z`). The workflow builds again, sends the exe to SignPath for signing (once it is set up), waits for the approval, and publishes release `Vx.y.z` with the notes.
+2. Push to `main`. GitHub Actions builds `Wallplayer.exe` (download the build from the run to test it on Windows) and runs the recorded Linux and macOS tests (`build-unix.yml`).
+3. Open **Actions → Build and release → Run workflow**, tick *Publish a release* (or push a tag `Vx.y.z`). The workflow builds Windows, Linux and macOS and publishes release `Vx.y.z` with the notes and one zip per system: `Wallplayer-Windows-x64.zip`, `Wallplayer-Linux-x64.zip`, `Wallplayer-macOS.zip`. Nothing is published unless all three builds work. Untick *Publish a release* for a dry run that only builds the three zips (kept on the run page). Signing through SignPath, if the project is accepted later, only runs when the `SIGNPATH_*` settings exist.
 
 ## License
 
@@ -118,4 +127,4 @@ This program will not transfer any information to other networked systems unless
 
 - Genius, YouTube InnerTube and Google Translate use unofficial endpoints and may change at any time.
 - Google lyrics cannot be automated (captcha); the app only opens the browser.
-- Design thumbnail: [`docs/thumbnail.png`](docs/thumbnail.png).
+- Banner: [`docs/banner.jpg`](docs/banner.jpg) (README) and [`docs/social-preview.jpg`](docs/social-preview.jpg) (1280×640, for the repo's social preview). Brand type: Sora for titles, Instrument Sans for text, DM Mono for labels.

@@ -3,6 +3,124 @@
 Each section is the release notes of one version. The release workflow publishes
 the section that matches the version in `src-tauri/Cargo.toml`.
 
+## 1.0.22
+
+### New
+- Star Wallplayer on GitHub without opening the repo: Settings → General → Support → "Sign in & star". You sign in to GitHub once in a small window (Wallplayer never sees your password; the session stays in the app), and Wallplayer stars the repo for your account. Once starred, Settings says so.
+- "Copy link" next to it (Settings → General → Support → Share with friends) copies Wallplayer's GitHub link, to send the app to a friend.
+- A small card asks for the star once after 3 days of use if the repo is not starred yet, then again every 30 days if you pressed "Not now". It never asks anyone who already starred it.
+
+### Fixed
+- TikTok: when TikTok asked for its quick check (the puzzle), Wallplayer showed a bare TikTok window with no title bar, no ✕ and no taskbar button, so it could not be closed. It is now a small window that shows only the puzzle (if no puzzle appears within 12 seconds it shows the whole page, bigger), with a title bar and ✕, it closes by itself once the check is answered or after 3 minutes, and leaving the TikTok channel puts it away. The skin reloads the list by itself afterwards.
+- TikTok pages can no longer open extra windows (pop-ups, "open in the app" links) or go anywhere but TikTok's own sites. The GitHub star page is limited to GitHub the same way.
+
+## 1.0.21
+
+### Changed
+- One switch for the desktop icons: "Hide desktop icons" (tray menu and Settings → General). On, the default: the icons are hidden and the player takes the mouse, as before. Off: the icons show and only they take the mouse; the player stays a moving wallpaper behind them. The "Behind desktop icons" switch is gone: Wallplayer always sits behind the icons now.
+
+### New
+- A shortcut to show / hide the desktop icons from any app: Ctrl + Alt + D (macOS: ⌃⌥D), changeable in Settings → General → Shortcuts. Not on Linux, where Wallplayer always covers the file manager's icons.
+
+### Fixed
+- Wallplayer could close when you clicked a few songs on your PC one after another. The covers inside song files (often several MB each) were copied whole into every list and sent twice a second to the other displays and the island, up to hundreds of MB in a few seconds. Each cover is now shrunk once (640 px), only the songs around the one playing send theirs, and the song you clicked last is the one that plays.
+- A fault in one background task (reading a song file, a web request) no longer closes the whole app; it is written to wallplayer.log.
+
+## 1.0.20
+
+### New
+- TikTok: Following and Friends next to For You (sign in to TikTok first).
+- TikTok profiles: click the author's picture or name beside the video to open their profile: picture, name, following / followers / likes, bio and their videos. Click one of their videos to watch theirs from that one; For You (or the tab you came from) takes you back to the video you left. On a portrait display the profile rises over the lower part of the video.
+
+### Changed
+- TikTok videos start much sooner after a swipe. While you watch, the next two videos load out of sight one at a time and silently buffer their first moments; the video you just watched stays ready for going back; a video TikTok can't play is skipped before you reach it. Power saving loads only the next one.
+- TikTok For You opens at once on the videos you had not reached last time, while TikTok sends new ones, and the first new videos are picked up sooner.
+- Self-test shows how fast TikTok videos start on your PC.
+
+## 1.0.19
+
+### Fixed
+- TikTok (1.0.18): the whole screen looked washed out, as if under a white haze, and on a landscape display the TikTok layout was drawn too big, so the buttons beside the video could end up under the search field. Both came from one mistake in 1.0.18.
+- TikTok: a long caption scrolls inside its box instead of running into the search field and player bar (portrait) or off the screen (landscape). The buttons beside the video shrink if the screen is too short for all of them.
+- TikTok on a portrait display: the clock sits small in the space above the video instead of touching it.
+
+## 1.0.18
+
+### New
+- The other displays can be clicked: pick a song in their playlist or cover flow and it plays on the main display. Works on Windows, on Linux, and on macOS when Wallplayer sits over the Finder icons.
+
+### Changed
+- TikTok on a portrait (upright) display: the video and its buttons are bigger, and the video's details and Up next sit under the video instead of beside it.
+- TikTok on the other displays: only the blurred picture of the video playing on the main display shows there, without the still of the video, its buttons, details or the clock.
+
+## 1.0.17
+
+### Changed
+- Wallplayer no longer picks up music or videos playing in other apps by itself. A Facebook or YouTube video in the browser, a game, or music you start in another app no longer brings its cover, lyrics or music video into the player, and no longer lands in History. Only a song or playlist you start from Wallplayer that plays in Spotify, Spotify Web or Apple Music shows in the player (and Spotify's next songs after it), until you play something else in Wallplayer.
+- History drops the songs that came from other apps that way before this version.
+
+## 1.0.16
+
+### New
+- Linux and macOS preview builds. Each release now has one zip per system: `Wallplayer-Windows-x64.zip`, `Wallplayer-Linux-x64.zip` and `Wallplayer-macOS.zip`. The Linux and macOS builds have been tested on GitHub's Linux and Mac machines but not yet on real PCs or Macs; "Linux and macOS" in GUIDE.txt lists what differs from Windows.
+  - Linux (64-bit): Wallplayer becomes the desktop (on Wayland through XWayland), music playing in other apps comes in through MPRIS, and the system volume and ambient light go through PipeWire / PulseAudio. Needs WebKitGTK 4.1 (Ubuntu 22.04 or newer).
+  - macOS (Apple silicon and Intel): Wallplayer sits on the desktop of every Space, Spotify and Apple Music show in the player, and the search shortcut is ⇧⌘Space. The app is not notarized by Apple: the first time, right-click it → Open.
+- Nothing changes on Windows apart from the fix below.
+
+### Fixed
+- The music video wallpaper could run up to 2.5 seconds ahead of or behind the song. It is now kept within about a tenth of a second (half a second for Spotify and other apps, which report their position less precisely): small drift is caught up by playing the video slightly faster or slower, without a visible jump, and a big gap is jumped over. Videos on the other displays follow the main one the same way.
+
+## 1.0.15
+
+### Changed
+- Portrait screens: lyrics sit right under the cover flow when the position is Center, Left or Right, and under the playlist when it is Bottom; the playlist moves down to make room, and its highlight has more space.
+
+## 1.0.14
+
+### Fixed
+- "Check for updates" could fail with "GitHub answered 403 Forbidden". GitHub's API answers only 60 questions an hour per internet address without an account, and many people can share one address (a VPN such as Cloudflare WARP, a mobile network, an office). Wallplayer now falls back to the release page, which has no such limit.
+
+## 1.0.13
+
+### New
+- Settings → Performance → "High priority": Wallplayer opens as soon as you sign in, before the other startup apps, instead of waiting for its turn in Windows' startup list. It uses a Task Scheduler task of your own account, so no administrator rights are needed.
+
+### Changed
+- Started with Windows, Wallplayer and its web engine run at high priority until the skin is up, then go back to normal so games and other apps aren't slowed down.
+- Started at sign-in before the desktop is ready, the skin stays hidden until it can go behind the icons, instead of showing up as a plain window.
+
+## 1.0.12
+
+### Fixed
+- "Start with Windows" could be on in Wallplayer while Windows never started it: the setting pointed to an older copy or folder, or it had been switched off in Windows' own list (Task Manager → Startup apps). Wallplayer now shows it on only when Windows will really start this copy, points it to the current folder by itself at every start, and turning it on also switches it back on in Windows' list.
+- Started at sign-in, Wallplayer waits until the desktop is ready (taskbar and icons are up) before going behind the icons, instead of trying too early and staying a plain window.
+
+### Changed
+- Releases are not code-signed for now (the SignPath Foundation programme declined the project). README and the guides explain the SmartScreen warning and how to unblock the exe.
+
+## 1.0.11
+
+### New
+- Click the search field with nothing typed and, when you are signed in to YouTube, **Music for you** shows the playlists YouTube picks for you under Home → Music (your Mixes, *My Mix*, artist mixes), with the rows YouTube gives them. Click one to play it: a Mix keeps going like on YouTube. It stays fresh for 15 minutes and reloads in the background; signed out, a small card offers to sign in (it can be hidden).
+
+### Fixed
+- The skin no longer disappears when Windows rebuilds the desktop's wallpaper layer (often when a game starts or changes display mode, the wallpaper changes or the screen wakes up). On Windows 11 24H2 and later the skin now sits directly under the desktop icons, as Microsoft asks of wallpaper apps (and as Lively Wallpaper does), instead of inside the layer Windows rebuilds; when that layer comes back, Wallplayer puts it under the skin again.
+- When the skin window did go away, Wallplayer closed itself before it could start again. It now stays in the tray and starts again.
+
+## 1.0.10
+
+### Fixed
+- Wallplayer seemed to crash: the skin vanished and only the tray icon was left. The skin lives inside the desktop's wallpaper layer, and when Windows rebuilds that layer (a wallpaper change, the screen waking up, a full-screen game switching display modes, Explorer restarting…) the skin window went with it. Wallplayer now notices and starts itself again (at most 3 times in 10 minutes), and writes it to `wallplayer.log`.
+
+## 1.0.9
+
+### New
+- TikTok: *See more* under a long caption shows all of it (*See less* folds it again).
+
+### Fixed
+- Other displays now follow TikTok too: instead of the playlist they show the same video (as a still frame), its Like / Save state, the tabs, *Up next* and the video's details. Back to music, they show the playlist again.
+- TikTok videos load faster and no longer stutter: the hidden TikTok pages that supply the list stop downloading and playing videos and pictures, the next video loads quietly while the current one plays (so it starts at once), the blurred background is a still frame of the video instead of a second copy playing, and other displays show a still frame instead of another stream.
+
 ## 1.0.8
 
 ### Changed

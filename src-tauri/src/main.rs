@@ -1,20 +1,50 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod accounts;
+// Windows: the files next to this one. Linux / macOS: the same modules (same functions) in `unix/`.
+#[cfg_attr(not(windows), path = "unix/audio.rs")]
 mod audio;
+#[cfg_attr(not(windows), path = "unix/boot.rs")]
+mod boot;
+#[cfg_attr(not(windows), path = "unix/deskmouse.rs")]
 mod deskmouse;
+#[cfg_attr(not(windows), path = "unix/desktop.rs")]
 mod desktop;
+mod github;
 mod guard;
 mod island;
 mod library;
+#[cfg_attr(not(windows), path = "unix/media.rs")]
 mod media;
 mod mirror;
 mod net;
+#[cfg_attr(not(windows), path = "unix/power.rs")]
 mod power;
 mod settings;
 mod tiktok;
 mod update;
+#[cfg_attr(not(windows), path = "unix/volume.rs")]
 mod volume;
+#[cfg(target_os = "linux")]
+#[path = "unix/x11.rs"]
+mod x11;
+#[cfg(target_os = "macos")]
+#[path = "unix/mac.rs"]
+mod mac;
+
+/// The native handle of one of our windows as a number: the HWND on Windows; on Linux / macOS a
+/// small id the `desktop` module hands out (and turns back into the window).
+#[cfg(windows)]
+pub(crate) fn raw_of(w: &tauri::WebviewWindow) -> isize {
+    w.hwnd().map(|h| h.0 as isize).unwrap_or(0)
+}
+#[cfg(not(windows))]
+pub(crate) fn raw_of(w: &tauri::WebviewWindow) -> isize {
+    desktop::raw_of(w)
+}
+
+/// Which system this build runs on, as the interface names it.
+pub(crate) const OS: &str = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
 
 use std::sync::Mutex;
 
@@ -29,6 +59,7 @@ pub(crate) struct AppState {
     peek: Mutex<bool>,
     hwnd: Mutex<isize>,
     wall_item: Mutex<Option<CheckMenuItem<tauri::Wry>>>,
+    icons_item: Mutex<Option<CheckMenuItem<tauri::Wry>>>,
     auto_item: Mutex<Option<CheckMenuItem<tauri::Wry>>>,
     pub(crate) update_item: Mutex<Option<MenuItem<tauri::Wry>>>,
     /// tray menu items whose text follows the interface language: (id, set_text)
@@ -39,15 +70,22 @@ pub(crate) struct AppState {
 #[derive(Serialize, Clone)]
 struct UiState {
     wallpaper_mode: bool,
+    /// desktop icons hidden: the player takes the mouse (shown: only the icons do)
+    hide_icons: bool,
     autostart: bool,
+    /// "Start with Windows" → "High priority" (the sign-in task)
+    autostart_high: bool,
     peek: bool,
 }
 
 fn ui_state(app: &AppHandle) -> UiState {
     let st = app.state::<AppState>();
-    let wallpaper_mode = st.settings.lock().unwrap().wallpaper_mode;
+    let (wallpaper_mode, hide_icons) = {
+        let s = st.settings.lock().unwrap();
+        (s.wallpaper_mode, s.hide_icons)
+    };
     let peek = *st.peek.lock().unwrap();
-    UiState { wallpaper_mode, autostart: settings::autostart_enabled(), peek }
+    UiState { wallpaper_mode, hide_icons, autostart: settings::autostart_enabled(), autostart_high: boot::high_on(), peek }
 }
 
 /// Apply the wanted placement (peek > wallpaper > desktop).
@@ -108,6 +146,41 @@ fn set_wallpaper_mode_inner(app: &AppHandle, on: bool) {
     apply_mode(app);
 }
 
+/// "Hide desktop icons": on, the icons are hidden and the player takes the mouse; off, the icons show
+/// and only they take the mouse (the player stays a moving wallpaper). Linux: the skin always covers
+/// the file manager's icons, so this does nothing there.
+fn set_icons_hidden_inner(app: &AppHandle, on: bool) {
+    {
+        let st = app.state::<AppState>();
+        let mut s = st.settings.lock().unwrap();
+        s.hide_icons = on;
+        settings::save(app, &s);
+        let item = st.icons_item.lock().unwrap().clone();
+        if let Some(item) = item {
+            let _ = item.set_checked(on);
+        }
+    }
+    desktop::set_icons_hidden(on);
+    let _ = app.emit("mode-changed", ui_state(app));
+}
+
+fn toggle_icons(app: &AppHandle) {
+    if cfg!(target_os = "linux") {
+        return;
+    }
+    let on = !app.state::<AppState>().settings.lock().unwrap().hide_icons;
+    set_icons_hidden_inner(app, on);
+    let _ = app.emit("icons-changed", on);
+}
+
+#[tauri::command]
+fn set_icons_hidden(app: AppHandle, on: bool) -> UiState {
+    if !cfg!(target_os = "linux") {
+        set_icons_hidden_inner(&app, on);
+    }
+    ui_state(&app)
+}
+
 pub(crate) fn end_peek(app: &AppHandle) {
     set_peek(app, false);
     let _ = app.emit("peek-ended", ());
@@ -134,6 +207,20 @@ fn set_autostart(app: AppHandle, on: bool) -> UiState {
         let _ = item.set_checked(settings::autostart_enabled());
     }
     ui_state(&app)
+}
+
+/// Settings → Performance → "High priority": start as soon as you sign in, before the other startup apps.
+#[tauri::command]
+fn set_autostart_high(app: AppHandle, on: bool) -> Result<UiState, String> {
+    let r = settings::set_autostart_high(on);
+    if r.is_err() {
+        let _ = settings::set_autostart(true); // at least the normal start keeps working
+    }
+    let item = app.state::<AppState>().auto_item.lock().unwrap().clone();
+    if let Some(item) = item {
+        let _ = item.set_checked(settings::autostart_enabled());
+    }
+    r.map(|_| ui_state(&app))
 }
 
 #[tauri::command]
@@ -172,7 +259,10 @@ struct Wallpaper {
 /// The Windows wallpaper of the monitor the calling window is on.
 #[tauri::command]
 async fn desktop_wallpaper(window: tauri::WebviewWindow, known: Option<String>) -> Result<Option<Wallpaper>, String> {
-    let raw = window.hwnd().map(|h| h.0 as isize).map_err(|e| e.to_string())?;
+    let raw = raw_of(&window);
+    if raw == 0 {
+        return Err("no window handle".into());
+    }
     tauri::async_runtime::spawn_blocking(move || {
         let Some(path) = desktop::wallpaper_for(raw) else { return Ok(None) };
         if known.as_deref() == Some(path.as_str()) {
@@ -182,6 +272,8 @@ async fn desktop_wallpaper(window: tauri::WebviewWindow, known: Option<String>) 
         let ext = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
         let mime = match ext.as_str() {
             "png" => "image/png",
+            "heic" | "heif" => "image/heic",
+            "svg" => "image/svg+xml",
             "bmp" | "dib" => "image/bmp",
             "gif" => "image/gif",
             "webp" => "image/webp",
@@ -381,21 +473,27 @@ async fn suggest(app: AppHandle, id: String) -> Result<Suggest, String> {
     Ok(Suggest { tracks, personal })
 }
 
-/// TikTok channel: open For You ("foryou") or a search ("search") in the off-screen TikTok page.
+/// TikTok channel: open For You ("foryou"), Following, Friends or a search ("search") in the off-screen TikTok page.
 #[tauri::command]
 async fn tiktok_feed(app: AppHandle, mode: String, query: String) -> Result<(), String> {
     tiktok::feed(&app, &mode, &query)
 }
 
-/// The TikTok videos collected since the last call.
+/// The TikTok videos collected since the last call (page "user": from the profile page).
 #[tauri::command]
-async fn tiktok_take(app: AppHandle) -> Result<tiktok::Take, String> {
-    tiktok::take(&app).await
+async fn tiktok_take(app: AppHandle, page: Option<String>) -> Result<tiktok::Take, String> {
+    tiktok::take(&app, page.as_deref()).await
 }
 
 #[tauri::command]
-async fn tiktok_more(app: AppHandle) {
-    tiktok::more(&app)
+async fn tiktok_more(app: AppHandle, page: Option<String>) {
+    tiktok::more(&app, page.as_deref())
+}
+
+/// Open someone's TikTok profile in its off-screen page ("" empties it).
+#[tauri::command]
+async fn tiktok_user(app: AppHandle, name: String) -> Result<(), String> {
+    tiktok::user(&app, &name)
 }
 
 #[tauri::command]
@@ -417,8 +515,9 @@ async fn tiktok_comments(app: AppHandle, author: String, id: String) -> Result<V
 
 /// Show the TikTok page (to answer TikTok's check), or put it away.
 #[tauri::command]
-async fn tiktok_show(app: AppHandle, on: bool, video: Option<bool>) {
-    tiktok::show(&app, on, video.unwrap_or(false))
+async fn tiktok_show(app: AppHandle, on: bool, video: Option<bool>, page: Option<String>) {
+    let p = page.unwrap_or_else(|| if video.unwrap_or(false) { "video".into() } else { String::new() });
+    tiktok::show(&app, on, &p)
 }
 
 /// YouTube's Mix for one song ("Danh sách kết hợp"), or its next part when `cont` is given.
@@ -433,6 +532,18 @@ async fn mix(app: AppHandle, id: String, cont: Option<String>) -> Result<Mix, St
     net::set_yt_auth(accounts::yt_auth(&app));
     let (tracks, cont) = net::ytm_mix(&id, cont.as_deref()).await?;
     Ok(Mix { tracks, cont })
+}
+
+#[tauri::command]
+async fn yt_music_feed(app: AppHandle, hl: String) -> Result<Vec<net::FeedShelf>, String> {
+    net::set_yt_auth(accounts::yt_auth(&app));
+    net::yt_music_feed(&hl).await
+}
+
+#[tauri::command]
+async fn yt_list(app: AppHandle, video: String, list: String) -> Result<Vec<net::Track>, String> {
+    net::set_yt_auth(accounts::yt_auth(&app));
+    net::yt_list(&video, &list).await
 }
 
 #[tauri::command]
@@ -453,6 +564,30 @@ async fn search_rich(query: String) -> Result<net::Rich, String> {
 #[tauri::command]
 async fn browse_artist(id: String, title: String, art: String) -> Result<Vec<net::Track>, String> {
     net::ytm_artist(&id, &title, &art).await
+}
+
+/// Settings → Support: signed in to GitHub? did this account star Wallplayer?
+#[tauri::command]
+async fn github_star_state(app: AppHandle) -> github::Star {
+    github::state(&app).await
+}
+
+/// Time for the "Star on GitHub" card? (30 days after the last one, never once starred.)
+#[tauri::command]
+async fn github_star_due(app: AppHandle) -> bool {
+    github::check_due(&app).await
+}
+
+/// The card was shown: the next one comes in 30 days.
+#[tauri::command]
+fn github_star_asked(app: AppHandle) {
+    github::asked(&app);
+}
+
+/// Press GitHub's Star button for the signed-in account. Err("signin") = sign in first.
+#[tauri::command]
+async fn github_star(app: AppHandle) -> Result<bool, String> {
+    github::star(&app).await
 }
 
 #[tauri::command]
@@ -525,6 +660,19 @@ pub(crate) static UI_VI: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 
 pub(crate) fn tray_label(id: &str) -> String {
     let vi = UI_VI.load(std::sync::atomic::Ordering::Relaxed);
+    #[cfg(not(windows))]
+    {
+        // the shortcut shown is this system's default one; "Start with …" names this system
+        let key = settings::default_key_label();
+        let at_login = if cfg!(target_os = "macos") { ("Open at login", "Mở khi đăng nhập") } else { ("Start at login", "Mở khi đăng nhập") };
+        match (id, vi) {
+            ("search", false) => return format!("Search music   {key}"),
+            ("search", true) => return format!("Tìm nhạc   {key}"),
+            ("autostart", false) => return at_login.0.to_string(),
+            ("autostart", true) => return at_login.1.to_string(),
+            _ => {}
+        }
+    }
     match (id, vi) {
         ("search", false) => "Search music   Ctrl+Alt+Space",
         ("search", true) => "Tìm nhạc   Ctrl+Alt+Space",
@@ -557,6 +705,7 @@ fn set_ui_lang(app: AppHandle, lang: String) {
 }
 
 pub(crate) fn quit(app: &AppHandle) {
+    guard::QUITTING.store(true, std::sync::atomic::Ordering::Relaxed);
     desktop::set_icons_hidden(false);   // give the desktop icons back
     app.exit(0);
 }
@@ -658,8 +807,58 @@ fn quit_app(app: AppHandle) {
 // ───────────────────────── "Search from anywhere" binding ─────────────────────────
 
 /// Register the binding: a keyboard shortcut (global-shortcut plugin) or a mouse button (low-level hook).
+/// The two global shortcuts now registered: search, and show / hide the desktop icons.
+static SEARCH_SC: Mutex<Option<Shortcut>> = Mutex::new(None);
+static ICONS_SC: Mutex<Option<Shortcut>> = Mutex::new(None);
+
+fn is_icons_key(sc: &Shortcut) -> bool {
+    ICONS_SC.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|i| i.id() == sc.id())
+}
+
+/// Show / hide the desktop icons with a key ("Ctrl+Alt+D"…; "" = none). Not on Linux.
+fn apply_icons_key(app: &AppHandle, spec: &str) -> Result<(), String> {
+    if let Some(old) = ICONS_SC.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        let _ = app.global_shortcut().unregister(old);
+    }
+    let spec = spec.trim();
+    if spec.is_empty() || cfg!(target_os = "linux") {
+        return Ok(());
+    }
+    if spec.contains("Mouse:") {
+        return Err("use a key here".into());
+    }
+    let sc: Shortcut = spec.parse().map_err(|e| format!("{e}"))?;
+    if SEARCH_SC.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| s.id() == sc.id()) {
+        return Err("that is the search shortcut".into());
+    }
+    app.global_shortcut().register(sc).map_err(|e| e.to_string())?;
+    *ICONS_SC.lock().unwrap_or_else(|e| e.into_inner()) = Some(sc);
+    Ok(())
+}
+
+#[tauri::command]
+fn get_icons_key(app: AppHandle) -> String {
+    app.state::<AppState>().settings.lock().unwrap().icons_key.clone()
+}
+
+#[tauri::command]
+fn set_icons_key(app: AppHandle, spec: String) -> Result<String, String> {
+    if let Err(e) = apply_icons_key(&app, &spec) {
+        let old = get_icons_key(app.clone());
+        let _ = apply_icons_key(&app, &old);
+        return Err(e);
+    }
+    let st = app.state::<AppState>();
+    let mut s = st.settings.lock().unwrap();
+    s.icons_key = spec.clone();
+    settings::save(&app, &s);
+    Ok(spec)
+}
+
 fn apply_search_key(app: &AppHandle, spec: &str) -> Result<(), String> {
-    let _ = app.global_shortcut().unregister_all();
+    if let Some(old) = SEARCH_SC.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        let _ = app.global_shortcut().unregister(old);
+    }
     deskmouse::set_bind(0, 0);
     let spec = spec.trim();
     if let Some(i) = spec.find("Mouse:") {
@@ -683,7 +882,12 @@ fn apply_search_key(app: &AppHandle, spec: &str) -> Result<(), String> {
         return Ok(());
     }
     let sc: Shortcut = spec.parse().map_err(|e| format!("{e}"))?;
-    app.global_shortcut().register(sc).map_err(|e| e.to_string())
+    if is_icons_key(&sc) {
+        return Err("that is the desktop icons shortcut".into());
+    }
+    app.global_shortcut().register(sc).map_err(|e| e.to_string())?;
+    *SEARCH_SC.lock().unwrap_or_else(|e| e.into_inner()) = Some(sc);
+    Ok(())
 }
 
 #[tauri::command]
@@ -714,16 +918,31 @@ fn capture_mouse_bind(on: bool) {
 // ───────────────────────── main ─────────────────────────
 
 fn main() {
+    guard::panic_hook();
     update::wait_for_previous();   // started by "Restart to update": let the old one exit first
     desktop::set_app_id();
 
     tauri::Builder::default()
+        // tells the interface which system it runs on (names, the default shortcut) before it starts
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("wp-os")
+                .js_init_script(format!(
+                    "window.__WP_OS__ = '{OS}'; window.__WP_DEFAULT_KEY__ = '{}'; window.__WP_ICONS_KEY__ = '{}';",
+                    settings::default_search_key(),
+                    settings::default_icons_key()
+                ))
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(move |app, _sc, ev| {
+                .with_handler(move |app, sc, ev| {
                     if ev.state() == ShortcutState::Pressed {
-                        open_search(app);
+                        if is_icons_key(sc) {
+                            toggle_icons(app);
+                        } else {
+                            open_search(app);
+                        }
                     }
                 })
                 .build(),
@@ -733,6 +952,7 @@ fn main() {
             peek: Mutex::new(false),
             hwnd: Mutex::new(0),
             wall_item: Mutex::new(None),
+            icons_item: Mutex::new(None),
             auto_item: Mutex::new(None),
             update_item: Mutex::new(None),
             tray_texts: Mutex::new(Vec::new()),
@@ -741,7 +961,11 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_state,
             set_wallpaper_mode,
+            set_icons_hidden,
+            get_icons_key,
+            set_icons_key,
             set_autostart,
+            set_autostart_high,
             save_playlist,
             create_playlist,
             peek,
@@ -764,17 +988,24 @@ fn main() {
             search,
             search_collections,
             collection_tracks,
+            yt_music_feed,
+            yt_list,
             radio,
             mix,
             tiktok_feed,
             tiktok_take,
             tiktok_more,
+            tiktok_user,
             tiktok_stop,
             tiktok_show,
             tiktok_act,
             tiktok_comments,
             account_status,
             account_login,
+            github_star_state,
+            github_star_due,
+            github_star_asked,
+            github_star,
             account_logout,
             spotify_connect,
             spotify_play,
@@ -812,24 +1043,56 @@ fn main() {
 
             // settings
             let s = settings::load(&handle);
-            let wall_on = s.wallpaper_mode;
             let hide_on = s.hide_icons;
             desktop::set_target(&s.monitor);
             *app.state::<AppState>().settings.lock().unwrap() = s;
+            github::note_use(&handle);
 
             // window → desktop layer
             let win = app.get_webview_window("main").expect("main window");
-            let raw = win.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory); // a tray app: no Dock icon
+            let raw = raw_of(&win);
             *app.state::<AppState>().hwnd.lock().unwrap() = raw;
             if raw != 0 {
                 desktop::install(raw);
                 desktop::spawn_watcher(raw);
                 deskmouse::start(handle.clone());
             }
-            apply_mode(&handle);
+            let at_signin = std::env::args().any(|a| a == settings::AUTOSTART_ARG);
+            if at_signin {
+                boot::boost_start();
+            }
+            // at sign-in the desktop may not exist yet: stay hidden until it does (below), instead of
+            // showing up as a plain window over the sign-in screen
+            if !at_signin || desktop::shell_ready() {
+                apply_mode(&handle);
+            }
             desktop::set_icons_hidden(hide_on);
             // the web engine dies → start again instead of sitting empty in the tray
-            guard::log(&handle, "started");
+            // Started by Windows at sign-in: Explorer may not have built the desktop yet. Wait for it
+            // (up to 2 minutes), then go behind the icons again — otherwise the skin could stay a plain
+            // window behind everything, looking as if Wallplayer never opened.
+            guard::log(&handle, if at_signin { "started with Windows" } else { "started" });
+            if let Some(fix) = settings::heal_autostart() {
+                guard::log(&handle, &fix);
+            }
+            if at_signin {
+                let h3 = handle.clone();
+                std::thread::spawn(move || {
+                    let t0 = std::time::Instant::now();
+                    while !desktop::shell_ready() && t0.elapsed() < std::time::Duration::from_secs(120) {
+                        std::thread::sleep(std::time::Duration::from_millis(500));
+                    }
+                    // Explorer keeps rebuilding the desktop layer for a moment after it appears
+                    std::thread::sleep(std::time::Duration::from_secs(3));
+                    guard::log(&h3, &format!("desktop ready after {:.1}s: placing the skin", t0.elapsed().as_secs_f32()));
+                    let h4 = h3.clone();
+                    let _ = h3.run_on_main_thread(move || apply_mode(&h4));
+                    // the skin is up: back to normal priority once it has settled
+                    boot::boost_end_after(std::time::Duration::from_secs(20));
+                });
+            }
             guard::watch(&win, true);
 
             // leave peek when focus goes elsewhere
@@ -840,7 +1103,23 @@ fn main() {
                     api.prevent_close();
                     return;
                 }
+                // The skin lives inside the desktop's WorkerW layer. When Windows rebuilds that layer
+                // (wallpaper change, display sleep / wake, a full-screen game switching modes,
+                // Explorer restarting…) the skin window is destroyed with it while Wallplayer keeps
+                // running in the tray: start again so it comes back by itself.
+                if let WindowEvent::Destroyed = e {
+                    if !guard::QUITTING.load(std::sync::atomic::Ordering::Relaxed) {
+                        guard::log(&h2, "the skin window was destroyed (the desktop layer was rebuilt): starting again");
+                        guard::relaunch(h2.clone());
+                    }
+                    return;
+                }
                 if let WindowEvent::Focused(false) = e {
+                    // Linux hides the skin for a moment to bring it to the front: not the user leaving
+                    #[cfg(not(windows))]
+                    if desktop::remapping() {
+                        return;
+                    }
                     if *h2.state::<AppState>().peek.lock().unwrap() {
                         set_peek(&h2, false);
                         let _ = h2.emit("peek-ended", ());
@@ -849,12 +1128,11 @@ fn main() {
             });
 
             // tray
-            let search_i = MenuItem::with_id(app, "search", "Search music   Ctrl+Alt+Space", true, None::<&str>)?;
-            let wall_i = CheckMenuItem::with_id(app, "wallpaper", "Behind desktop icons", true, wall_on, None::<&str>)?;
+            let search_i = MenuItem::with_id(app, "search", tray_label("search"), true, None::<&str>)?;
             let auto_i = CheckMenuItem::with_id(
                 app,
                 "autostart",
-                "Start with Windows",
+                tray_label("autostart"),
                 true,
                 settings::autostart_enabled(),
                 None::<&str>,
@@ -867,9 +1145,13 @@ fn main() {
             let update_i = MenuItem::with_id(app, "update", format!("Check for updates   (v{})", update::current()), true, None::<&str>)?;
             let quit_i = MenuItem::with_id(app, "quit", "Quit Wallplayer", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
-            let menu = Menu::with_items(app, &[&search_i, &wall_i, &icons_i, &display_i, &mirror_i, &auto_i, &sep, &update_i, &reload_i, &quit_i])?;
+            // Linux: the skin always covers the file manager's desktop icons, so that switch has no use there
+            #[cfg(not(target_os = "linux"))]
+            let menu = Menu::with_items(app, &[&search_i, &icons_i, &display_i, &mirror_i, &auto_i, &sep, &update_i, &reload_i, &quit_i])?;
+            #[cfg(target_os = "linux")]
+            let menu = Menu::with_items(app, &[&search_i, &display_i, &mirror_i, &auto_i, &sep, &update_i, &reload_i, &quit_i])?;
             let mirror_c = mirror_i.clone();
-            *app.state::<AppState>().wall_item.lock().unwrap() = Some(wall_i.clone());
+            *app.state::<AppState>().icons_item.lock().unwrap() = Some(icons_i.clone());
             *app.state::<AppState>().auto_item.lock().unwrap() = Some(auto_i.clone());
             *app.state::<AppState>().update_item.lock().unwrap() = Some(update_i.clone());
             {
@@ -884,7 +1166,6 @@ fn main() {
                     }};
                 }
                 keep!("search", search_i);
-                keep!("wallpaper", wall_i);
                 keep!("icons", icons_i);
                 keep!("display", display_i);
                 keep!("mirror", mirror_i);
@@ -894,7 +1175,6 @@ fn main() {
             }
 
             let auto_c = auto_i.clone();
-            let icons_c = icons_i.clone();
             let mut tray = TrayIconBuilder::with_id("wallplayer")
                 .tooltip("Wallplayer")
                 .menu(&menu)
@@ -905,10 +1185,6 @@ fn main() {
                     "update" => {
                         set_peek(app, true);
                         let _ = app.emit_to("main", "update-check-request", ());
-                    }
-                    "wallpaper" => {
-                        let on = !app.state::<AppState>().settings.lock().unwrap().wallpaper_mode;
-                        set_wallpaper_mode_inner(app, on);
                     }
                     "autostart" => {
                         let on = !settings::autostart_enabled();
@@ -941,15 +1217,8 @@ fn main() {
                     }
                     "quit" => quit(app),
                     "icons" => {
-                        let on = {
-                            let st = app.state::<AppState>();
-                            let mut s = st.settings.lock().unwrap();
-                            s.hide_icons = !s.hide_icons;
-                            settings::save(app, &s);
-                            s.hide_icons
-                        };
-                        desktop::set_icons_hidden(on);
-                        let _ = icons_c.set_checked(on);
+                        let on = !app.state::<AppState>().settings.lock().unwrap().hide_icons;
+                        set_icons_hidden_inner(app, on);
                     }
                     _ => {}
                 })
@@ -973,6 +1242,10 @@ fn main() {
             if let Err(e) = apply_search_key(&handle, &key) {
                 eprintln!("hotkey: {e}");
                 let _ = apply_search_key(&handle, &settings::default_search_key());
+            }
+            let ikey = app.state::<AppState>().settings.lock().unwrap().icons_key.clone();
+            if let Err(e) = apply_icons_key(&handle, &ikey) {
+                guard::log(&handle, &format!("desktop icons shortcut {ikey}: {e}"));
             }
 
             // companion windows on the other monitors; re-check when monitors come and go
@@ -999,6 +1272,16 @@ fn main() {
             update::spawn(handle.clone());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Wallplayer");
+        .build(tauri::generate_context!())
+        .expect("error while running Wallplayer")
+        .run(|_app, event| {
+            // Wallplayer lives in the tray: it quits only from there (or to update / restart itself),
+            // never because its windows went away — the skin then comes back (see the main window's
+            // Destroyed event).
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+                if code.is_none() && !guard::QUITTING.load(std::sync::atomic::Ordering::Relaxed) {
+                    api.prevent_exit();
+                }
+            }
+        });
 }

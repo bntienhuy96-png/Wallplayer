@@ -6,20 +6,38 @@
 //! player (www.tiktok.com/player/v1/<id>). The page stays muted and paused; it is never closed at
 //! runtime (closing a busy WebView2 window can take the shared engine down), only emptied.
 
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
-use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
-use webview2_com::ExecuteScriptCompletedHandler;
+use tauri::webview::NewWindowResponse;
+use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+#[cfg(windows)]
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    ICoreWebView2_2, COREWEBVIEW2_WEB_RESOURCE_CONTEXT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA,
+};
+#[cfg(windows)]
+use webview2_com::{ExecuteScriptCompletedHandler, WebResourceRequestedEventHandler};
+#[cfg(windows)]
+use windows_core::{Interface, HSTRING};
+#[cfg(windows)]
 use windows::Win32::Foundation::HWND;
+#[cfg(windows)]
 use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_TOOLWINDOW};
 
 const LABEL: &str = "tiktok-feed";
 /// A second off-screen TikTok page, on the video you act on (like, save, comments).
 const ACT: &str = "tiktok-act";
+/// A third one, on the profile you open (its details and its videos).
+const USER: &str = "tiktok-user";
 const OFF: f64 = -32000.0;
+/// The hidden pages load no videos or pictures (only TikTok's lists), so the video you watch gets the
+/// whole connection; off while a page is on screen for TikTok's check (its puzzle is a picture).
+static QUIET: AtomicBool = AtomicBool::new(true);
+/// Counts every time a page is put on screen or away, so a watcher knows when it is out of date.
+static SHOWN: AtomicU64 = AtomicU64::new(0);
 
 /// One TikTok video, as the skin needs it.
 #[derive(Serialize, Clone, Debug, Default)]
@@ -57,10 +75,27 @@ pub struct Comment {
     pub avatar: String,
 }
 
+/// A TikTok account, as its profile shows it.
+#[derive(Serialize, Clone, Debug, Default)]
+pub struct Profile {
+    pub name: String,
+    pub nick: String,
+    pub avatar: String,
+    pub bio: String,
+    pub verified: bool,
+    pub private: bool,
+    pub following: f64,
+    pub followers: f64,
+    pub likes: f64,
+    pub videos: f64,
+}
+
 /// What the page collected since the last call.
 #[derive(Serialize, Default)]
 pub struct Take {
     pub clips: Vec<Clip>,
+    /// on a profile page: that account
+    pub user: Option<Profile>,
     /// TikTok says there are more videos to load
     pub more: bool,
     /// TikTok shows a "verify you are human" check in the page
@@ -73,8 +108,28 @@ pub struct Take {
 /// Wallplayer take the list and ask for more (by scrolling the page).
 const HOOK: &str = r#"(() => {
   if (window.top !== window || !/(^|\.)tiktok\.com$/.test(location.hostname) || window.__wptt) return;
-  const Q = [], seen = new Set(), C = []; let more = true, res = null;
-  const WANT = /\/api\/(recommend\/item_list|search\/(item|general)\/full|comment\/list|commit\/item\/digg|item\/collect)\//;
+  // "puzzle only": while the page is shown for TikTok's check (the app sets window.name), everything but the check is
+  // hidden. If no check shows up within 12 s the whole page comes back (see fullView), so nothing is ever blank.
+  if (window.name === 'wp-check'){
+    const st = document.createElement('style'); st.id = 'wp-focus';
+    st.textContent = 'html,body{background:#1c1c1e !important} body *{visibility:hidden !important} [id*="captcha" i],[class*="captcha" i],[id*="captcha" i] *,[class*="captcha" i] *{visibility:visible !important}';
+    (document.head || document.documentElement).appendChild(st);
+    setTimeout(() => { if (!document.querySelector('[id*="captcha" i],[class*="captcha" i]')){ st.remove(); window.__wpFull = true } }, 12000);
+  }
+  const Q = [], seen = new Set(), C = []; let more = true, res = null, prof = null;
+  // video lists of every page (For You, Following, Friends, a profile: …/item_list/; a search: …/full/), comments,
+  // like / save answers, a profile's details
+  const LIST = /\/api\/[\w\/-]*?(item_list|search\/(item|general)\/full)\//, OTHER = /\/api\/(comment\/list|commit\/item\/digg|item\/collect|user\/detail)\//;
+  const WANT = {test: u => LIST.test(u) || OTHER.test(u)};
+  // a profile page (/@name): its own videos only (not reposts or suggestions)
+  const who = () => { const m = location.pathname.match(/^\/@([\w.]+)\/?$/); return m ? m[1].toLowerCase() : '' };
+  const st = (s, s2, k) => +((s && s[k] != null ? s[k] : s2 && s2[k]) || 0) || 0;
+  const pu = i => { if (!i || !i.user || !i.user.uniqueId) return null; const u = i.user, s = i.stats, s2 = i.statsV2;
+    return {name: String(u.uniqueId), nick: String(u.nickname || ''), avatar: String(u.avatarLarger || u.avatarMedium || u.avatarThumb || ''), bio: String(u.signature || ''),
+      verified: !!u.verified, private: !!u.privateAccount, following: st(s, s2, 'followingCount'), followers: st(s, s2, 'followerCount'),
+      likes: st(s, s2, 'heartCount') || st(s, s2, 'heart'), videos: st(s, s2, 'videoCount')} };
+  const ssr = () => { try { const e = document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__'); if (!e) return null;
+    const j = JSON.parse(e.textContent), d = j && j.__DEFAULT_SCOPE__ && j.__DEFAULT_SCOPE__['webapp.user-detail']; return pu(d && d.userInfo) } catch(e){ return null } };
   const num = (s, s2, k) => +((s && s[k] != null ? s[k] : s2 && s2[k]) || 0) || 0;
   const pick = it => {
     if (!it || !it.id || !it.video || it.isAd || it.imagePost || it.liveRoomInfo) return null;
@@ -95,9 +150,11 @@ const HOOK: &str = r#"(() => {
     if (!j || typeof j !== 'object') return;
     if (/comment\/list/.test(url)){ for (const c of j.comments || []) C.push(cm(c)); return }
     if (/commit\/item\/digg|item\/collect/.test(url)){ res = {ok: j.status_code === 0 || j.statusCode === 0}; return }
+    if (/user\/detail/.test(url)){ const p = pu(j.userInfo); if (p) prof = p; return }
     const raw = j.itemList || j.item_list || (Array.isArray(j.data) ? j.data.map(d => d && d.item).filter(Boolean) : []);
     if ('hasMore' in j) more = !!j.hasMore; else if ('has_more' in j) more = !!j.has_more;
-    for (const it of raw || []){ const c = pick(it); if (c && !seen.has(c.id)){ seen.add(c.id); Q.push(c) } }
+    const mine = who();
+    for (const it of raw || []){ const c = pick(it); if (c && !seen.has(c.id) && (!mine || c.author.toLowerCase() === mine)){ seen.add(c.id); Q.push(c) } }
   };
   try {
     const F = window.fetch;
@@ -112,11 +169,13 @@ const HOOK: &str = r#"(() => {
       try { if (self.__wpu && WANT.test(self.__wpu)) self.addEventListener('load', () => { try { eat(self.__wpu, self.responseType === 'json' ? self.response : self.responseText) } catch(e){} }) } catch(e){}
       return Reflect.apply(t, self, args) }});
   } catch(e){}
-  setInterval(() => { document.querySelectorAll('video,audio').forEach(v => { try { v.muted = true; if (!v.paused) v.pause() } catch(e){} }) }, 500);
+  try { HTMLMediaElement.prototype.play = function(){ try { this.muted = true; this.pause() } catch(e){} return Promise.resolve() } } catch(e){}
+  setInterval(() => { document.querySelectorAll('video,audio').forEach(v => { try { v.muted = true; if (!v.paused) v.pause() } catch(e){} }) }, 2000);
   Object.defineProperty(window, '__wptt', {enumerable: false, value: {
     take(){ const clips = Q.splice(0, Q.length);
       const captcha = [...document.querySelectorAll('[id*="captcha" i],[class*="captcha" i]')].some(e => e.offsetWidth > 150 && e.offsetHeight > 120);
-      return {clips, more, captcha, ready: document.readyState !== 'loading'} },
+      const me = who(); if (me && !(prof && prof.name.toLowerCase() === me)) prof = ssr() || prof;
+      return {clips, more, captcha, ready: document.readyState !== 'loading', user: me && prof && prof.name.toLowerCase() === me ? prof : null} },
     // the video page (second window): press its like / save / comments button
     find(kind, id){
       const sel = {like: '[data-e2e="like-icon"],[data-e2e="browse-like-icon"]', save: '[data-e2e="favorite-icon"],[data-e2e="browse-favorite-icon"],[data-e2e="undefined-icon"]',
@@ -129,6 +188,7 @@ const HOOK: &str = r#"(() => {
     act(kind, id){ const b = this.find(kind, id); if (!b) return false;
       res = null; this.before = b.outerHTML; this.b = b; b.click(); return true },
     check(){ return [...document.querySelectorAll('[id*="captcha" i],[class*="captcha" i]')].some(e => e.offsetWidth > 150 && e.offsetHeight > 120) },
+    fullView(){ return !!window.__wpFull },
     acted(){ if (res) return {done: true, ok: res.ok}; const b = this.b; return {done: false, changed: !!(b && b.isConnected && b.outerHTML !== this.before)} },
     openComments(id){ if (C.some(c => c.item === id)) return true; const b = this.find('comment', id); if (b) b.click();
       // the side panel may open on "You may like": pick its Comments tab
@@ -146,33 +206,149 @@ const HOOK: &str = r#"(() => {
 
 fn url_for(mode: &str, query: &str) -> String {
     let q = query.trim();
-    if mode == "search" && !q.is_empty() {
-        format!("https://www.tiktok.com/search/video?q={}", urlencoding::encode(q))
-    } else {
-        "https://www.tiktok.com/foryou".to_string()
+    match mode {
+        "search" if !q.is_empty() => format!("https://www.tiktok.com/search/video?q={}", urlencoding::encode(q)),
+        "following" => "https://www.tiktok.com/following".to_string(),
+        "friends" => "https://www.tiktok.com/friends".to_string(),
+        _ => "https://www.tiktok.com/foryou".to_string(),
     }
 }
 
+/// A TikTok user name as TikTok allows it (letters, digits, "_" and ".").
+fn user_name(name: &str) -> Option<&str> {
+    let n = name.trim().trim_start_matches('@');
+    (!n.is_empty() && n.len() <= 32 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')).then_some(n)
+}
+
+fn label_of(page: Option<&str>) -> &'static str {
+    if page == Some("user") { USER } else { LABEL }
+}
+
+/// Answer the hidden page's video and picture requests with nothing (see QUIET).
+/// (Windows only: WebKit has no such hook; there the hidden page just loads them.)
+#[cfg(not(windows))]
+fn quiet(_w: &WebviewWindow) {}
+
+#[cfg(windows)]
+fn quiet(w: &WebviewWindow) {
+    let _ = w.with_webview(|wv| unsafe {
+        let Ok(core) = wv.controller().CoreWebView2() else { return };
+        let Ok(env) = core.cast::<ICoreWebView2_2>().and_then(|c| c.Environment()) else { return };
+        for ctx in [COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE] {
+            let _ = core.AddWebResourceRequestedFilter(&HSTRING::from("*"), ctx);
+        }
+        let handler = WebResourceRequestedEventHandler::create(Box::new(move |_sender, args| {
+            let Some(args) = args else { return Ok(()) };
+            if !QUIET.load(Ordering::Relaxed) {
+                return Ok(());
+            }
+            let mut ctx = COREWEBVIEW2_WEB_RESOURCE_CONTEXT::default();
+            args.ResourceContext(&mut ctx)?;
+            if ctx == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA || ctx == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE {
+                if let Ok(r) = env.CreateWebResourceResponse(None, 204, &HSTRING::from("No Content"), &HSTRING::from("")) {
+                    let _ = args.SetResponse(&r);
+                }
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = core.add_WebResourceRequested(&handler, &mut token);
+    });
+}
+
 /// Out of sight and out of Alt+Tab, but still "on screen" for TikTok's page so it keeps loading.
-fn tuck(w: &WebviewWindow) {
+pub(crate) fn tuck(w: &WebviewWindow) {
+    let _ = w.set_always_on_top(false);
+    let _ = w.set_decorations(false);
     let _ = w.set_position(tauri::LogicalPosition::new(OFF, OFF));
+    let _ = w.set_skip_taskbar(true);
+    #[cfg(windows)]
+    tool_window(w, true);
+}
+
+/// Windows: a "tool window" has no taskbar button and no Alt+Tab entry.
+#[cfg(windows)]
+fn tool_window(w: &WebviewWindow, on: bool) {
     if let Ok(h) = w.hwnd() {
         unsafe {
             let hwnd = HWND(h.0 as *mut core::ffi::c_void);
             let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_TOOLWINDOW.0 as isize);
+            let bit = WS_EX_TOOLWINDOW.0 as isize;
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, if on { ex | bit } else { ex & !bit });
         }
     }
 }
 
-/// Open For You (mode "foryou") or a search (mode "search") in the off-screen page.
+/// Bring a page on screen as a real window (title bar, ✕, taskbar button, on top) so the person can answer
+/// TikTok's check and close it. (Before 1.0.22 it was a bare, borderless window with nothing to close.)
+fn present(w: &WebviewWindow) {
+    #[cfg(windows)]
+    tool_window(w, false);
+    let _ = w.set_decorations(true);
+    let _ = w.set_skip_taskbar(false);
+    let _ = w.set_title("TikTok · quick check");
+    let _ = w.set_size(tauri::LogicalSize::new(480.0, 640.0)); // the check alone; see HOOK "puzzle only"
+    let _ = w.center();
+    let _ = w.set_always_on_top(true);
+    let _ = w.show();
+    let _ = w.set_focus();
+}
+
+/// Which page a window is, as the skin names it.
+fn name_of(label: &str) -> &'static str {
+    match label { ACT => "video", USER => "user", _ => "feed" }
+}
+
+/// Put a page away again (✕, Done, the check was answered, or too long): back out of sight, quiet again,
+/// and tell the skin so it can try again.
+fn away(w: &WebviewWindow) {
+    SHOWN.fetch_add(1, Ordering::SeqCst);
+    QUIET.store(true, Ordering::Relaxed);
+    let _ = w.set_title("Wallplayer · TikTok");
+    let _ = w.eval("window.name = ''");
+    tuck(w);
+    let _ = w.app_handle().emit("tiktok-check-done", name_of(w.label()));
+}
+
+/// Every window of ours that is not the main page may only go to TikTok's own sites: a link, a pop-up or an
+/// "open in the app" redirect must never open a second window or leave TikTok.
+fn tiktok_host(u: &Url) -> bool {
+    match u.scheme() {
+        "about" => true,
+        "http" | "https" => u.host_str().map_or(false, |h| {
+            ["tiktok.com", "tiktokv.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokw.us", "byteoversea.com", "ibytedtos.com", "musical.ly", "ttwstatic.com"]
+                .iter()
+                .any(|d| h == *d || h.ends_with(&format!(".{d}")))
+        }),
+        _ => false,
+    }
+}
+
+/// Open For You ("foryou"), Following ("following"), Friends ("friends") or a search ("search") in the
+/// off-screen page.
 pub fn feed(app: &AppHandle, mode: &str, query: &str) -> Result<(), String> {
-    let u = Url::parse(&url_for(mode, query)).map_err(|e| e.to_string())?;
-    if let Some(w) = app.get_webview_window(LABEL) {
+    page(app, LABEL, &url_for(mode, query))
+}
+
+/// Open someone's profile (its details and videos) in its own off-screen page; "" empties that page.
+pub fn user(app: &AppHandle, name: &str) -> Result<(), String> {
+    if name.trim().is_empty() {
+        if let (Some(w), Ok(u)) = (app.get_webview_window(USER), Url::parse("about:blank")) {
+            let _ = w.navigate(u);
+        }
+        return Ok(());
+    }
+    let n = user_name(name).ok_or("Not a TikTok user name")?;
+    page(app, USER, &format!("https://www.tiktok.com/@{n}"))
+}
+
+fn page(app: &AppHandle, label: &str, url: &str) -> Result<(), String> {
+    let u = Url::parse(url).map_err(|e| e.to_string())?;
+    if let Some(w) = app.get_webview_window(label) {
         return w.navigate(u).map_err(|e| e.to_string());
     }
-    let w = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(u))
-        .title("Wallplayer · TikTok")
+    let w = WebviewWindowBuilder::new(app, label, WebviewUrl::External(u))
+        .title(if label == USER { "Wallplayer · TikTok profile" } else { "Wallplayer · TikTok" })
         .inner_size(480.0, 860.0)
         .position(OFF, OFF)
         .decorations(false)
@@ -181,14 +357,17 @@ pub fn feed(app: &AppHandle, mode: &str, query: &str) -> Result<(), String> {
         .user_agent(crate::accounts::UA)
         .additional_browser_args(crate::accounts::BROWSER_ARGS)
         .initialization_script(HOOK)
+        .on_new_window(|_, _| NewWindowResponse::Deny)
+        .on_navigation(tiktok_host)
         .build()
         .map_err(|e| e.to_string())?;
     tuck(&w);
+    quiet(&w);
     let w2 = w.clone();
     w.on_window_event(move |e| {
         if let WindowEvent::CloseRequested { api, .. } = e {
             api.prevent_close();
-            tuck(&w2);
+            away(&w2);
         }
     });
     crate::guard::watch(&w, false);
@@ -197,7 +376,9 @@ pub fn feed(app: &AppHandle, mode: &str, query: &str) -> Result<(), String> {
 
 /// Leaving the TikTok channel: empty the page (it stays, for next time).
 pub fn stop(app: &AppHandle) {
-    for label in [LABEL, ACT] {
+    SHOWN.fetch_add(1, Ordering::SeqCst); // a check window still on screen is put away too
+    QUIET.store(true, Ordering::Relaxed);
+    for label in [LABEL, ACT, USER] {
         if let Some(w) = app.get_webview_window(label) {
             tuck(&w);
             if let Ok(u) = Url::parse("about:blank") {
@@ -208,23 +389,67 @@ pub fn stop(app: &AppHandle) {
     *ACT_ITEM.lock().unwrap_or_else(|e| e.into_inner()) = String::new();
 }
 
-/// Scroll the page so TikTok loads the next videos.
-pub fn more(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window(LABEL) {
+/// Scroll the page ("user": the profile page) so TikTok loads the next videos.
+pub fn more(app: &AppHandle, page: Option<&str>) {
+    if let Some(w) = app.get_webview_window(label_of(page)) {
         let _ = w.eval("window.__wptt && window.__wptt.more()");
     }
 }
 
 /// Bring a TikTok page on screen so you can answer TikTok's check yourself ("video": the page of the
-/// video you act on; otherwise the feed page); `false` puts it away again.
-pub fn show(app: &AppHandle, on: bool, video: bool) {
-    let Some(w) = app.get_webview_window(if video { ACT } else { LABEL }) else { return };
-    if on {
-        let _ = w.center();
-        let _ = w.set_focus();
-    } else {
-        tuck(&w);
+/// video you act on; "user": the profile page; otherwise the feed page); `false` puts it away again.
+/// It is a normal window you can close, it closes itself once the check is gone, and after 3 minutes.
+pub fn show(app: &AppHandle, on: bool, page: &str) {
+    let label = match page { "video" => ACT, "user" => USER, _ => LABEL };
+    let Some(w) = app.get_webview_window(label) else { return };
+    if !on {
+        away(&w);
+        return;
     }
+    for other in [LABEL, ACT, USER] {
+        if other != label {
+            if let Some(o) = app.get_webview_window(other) {
+                tuck(&o);
+            }
+        }
+    }
+    QUIET.store(false, Ordering::Relaxed);
+    let _ = w.eval("window.name = 'wp-check'; location.reload()");
+    present(&w);
+    let gen = SHOWN.fetch_add(1, Ordering::SeqCst) + 1;
+    let app2 = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let start = std::time::Instant::now();
+        let mut clear = 0;
+        let mut big = false;
+        loop {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            if SHOWN.load(Ordering::SeqCst) != gen {
+                return; // put away by someone else (✕, Done, another page)
+            }
+            let Some(w) = app2.get_webview_window(label) else { return };
+            if start.elapsed() > Duration::from_secs(180) {
+                crate::guard::log(&app2, "tiktok: the check window was put away after 3 minutes");
+                away(&w);
+                return;
+            }
+            if start.elapsed() < Duration::from_secs(6) {
+                continue; // the page is still reloading
+            }
+            if !big && run(&app2, label, "!!(window.__wptt && window.__wptt.fullView())").await.as_deref() == Some("true") {
+                // no puzzle appeared: show the whole page, big enough to read and use
+                big = true;
+                let _ = w.set_size(tauri::LogicalSize::new(1000.0, 760.0));
+                let _ = w.center();
+            }
+            let wants = run(&app2, label, "!!(window.__wptt && window.__wptt.check())").await;
+            clear = if wants.as_deref() == Some("false") { clear + 1 } else { 0 };
+            if clear >= 2 {
+                away(&w);
+                return;
+            }
+        }
+    });
 }
 
 fn https(v: &Value, k: &str) -> String {
@@ -278,8 +503,24 @@ fn parse(res: &str) -> Take {
                 .collect()
         })
         .unwrap_or_default();
+    let user = v.get("user").filter(|u| u.is_object()).and_then(|u| {
+        let name = user_name(u.get("name")?.as_str()?)?.to_string();
+        Some(Profile {
+            name,
+            nick: text(u, "nick", 80),
+            avatar: https(u, "avatar"),
+            bio: text(u, "bio", 400),
+            verified: u.get("verified").and_then(|x| x.as_bool()).unwrap_or(false),
+            private: u.get("private").and_then(|x| x.as_bool()).unwrap_or(false),
+            following: num(u, "following"),
+            followers: num(u, "followers"),
+            likes: num(u, "likes"),
+            videos: num(u, "videos"),
+        })
+    });
     Take {
         clips,
+        user,
         more: v.get("more").and_then(|x| x.as_bool()).unwrap_or(true),
         captcha: v.get("captcha").and_then(|x| x.as_bool()).unwrap_or(false),
         ready: v.get("ready").and_then(|x| x.as_bool()).unwrap_or(false),
@@ -287,7 +528,66 @@ fn parse(res: &str) -> Take {
 }
 
 /// Run a script in one of the TikTok pages and get its result (JSON), or None.
-async fn run(app: &AppHandle, label: &str, js: &str) -> Option<String> {
+#[cfg(target_os = "linux")]
+pub(crate) async fn run(app: &AppHandle, label: &str, js: &str) -> Option<String> {
+    use javascriptcore::ValueExt;
+    use webkit2gtk::WebViewExt;
+    let w = app.get_webview_window(label)?;
+    let (tx, rx) = tokio::sync::oneshot::channel::<String>();
+    let tx = Arc::new(Mutex::new(Some(tx)));
+    let js = js.to_string();
+    w.with_webview(move |wv| {
+        let tx2 = tx.clone();
+        wv.inner().evaluate_javascript(&js, None, None, None::<&gio::Cancellable>, move |r| {
+            // the result as JSON, like WebView2's ExecuteScript ("null" for undefined)
+            let json = r.ok().and_then(|v| v.to_json(0)).map(|s| s.to_string()).unwrap_or_else(|| "null".into());
+            if let Some(t) = tx2.lock().ok().and_then(|mut g| g.take()) {
+                let _ = t.send(json);
+            }
+        });
+    })
+    .ok()?;
+    match tokio::time::timeout(Duration::from_secs(4), rx).await {
+        Ok(Ok(res)) => Some(res),
+        _ => None,
+    }
+}
+
+/// Run a script in one of the TikTok pages and get its result (JSON), or None. Every script here is
+/// an expression: WebKit returns its JSON text as a string.
+#[cfg(target_os = "macos")]
+pub(crate) async fn run(app: &AppHandle, label: &str, js: &str) -> Option<String> {
+    use objc2::runtime::AnyObject;
+    use objc2_foundation::{NSError, NSString};
+    use objc2_web_kit::WKWebView;
+    let w = app.get_webview_window(label)?;
+    let (tx, rx) = tokio::sync::oneshot::channel::<String>();
+    let tx = Arc::new(Mutex::new(Some(tx)));
+    let js = format!("(() => {{ const r = ({js}); return r === undefined ? 'null' : JSON.stringify(r) }})()");
+    w.with_webview(move |wv| unsafe {
+        let view: &WKWebView = &*(wv.inner() as *const WKWebView);
+        let tx2 = tx.clone();
+        let done = block2::RcBlock::new(move |res: *mut AnyObject, _err: *mut NSError| {
+            let text = if res.is_null() {
+                "null".to_string()
+            } else {
+                (*res).downcast_ref::<NSString>().map(|s| s.to_string()).unwrap_or_else(|| "null".into())
+            };
+            if let Some(t) = tx2.lock().ok().and_then(|mut g| g.take()) {
+                let _ = t.send(text);
+            }
+        });
+        view.evaluateJavaScript_completionHandler(&NSString::from_str(&js), Some(&done));
+    })
+    .ok()?;
+    match tokio::time::timeout(Duration::from_secs(4), rx).await {
+        Ok(Ok(res)) => Some(res),
+        _ => None,
+    }
+}
+
+#[cfg(windows)]
+pub(crate) async fn run(app: &AppHandle, label: &str, js: &str) -> Option<String> {
     let w = app.get_webview_window(label)?;
     let (tx, rx) = tokio::sync::oneshot::channel::<String>();
     let tx = Arc::new(Mutex::new(Some(tx)));
@@ -310,9 +610,9 @@ async fn run(app: &AppHandle, label: &str, js: &str) -> Option<String> {
     }
 }
 
-/// The videos the page collected since the last call.
-pub async fn take(app: &AppHandle) -> Result<Take, String> {
-    Ok(run(app, LABEL, "window.__wptt ? window.__wptt.take() : null").await.map(|r| parse(&r)).unwrap_or_default())
+/// The videos the page ("user": the profile page) collected since the last call.
+pub async fn take(app: &AppHandle, page: Option<&str>) -> Result<Take, String> {
+    Ok(run(app, label_of(page), "window.__wptt ? window.__wptt.take() : null").await.map(|r| parse(&r)).unwrap_or_default())
 }
 
 static ACT_ITEM: Mutex<String> = Mutex::new(String::new());
@@ -339,14 +639,17 @@ async fn item(app: &AppHandle, author: &str, id: &str) -> Result<(), String> {
                 .user_agent(crate::accounts::UA)
                 .additional_browser_args(crate::accounts::BROWSER_ARGS)
                 .initialization_script(HOOK)
+                .on_new_window(|_, _| NewWindowResponse::Deny)
+                .on_navigation(tiktok_host)
                 .build()
                 .map_err(|e| e.to_string())?;
             tuck(&w);
+            quiet(&w);
             let w2 = w.clone();
             w.on_window_event(move |e| {
                 if let WindowEvent::CloseRequested { api, .. } = e {
                     api.prevent_close();
-                    tuck(&w2);
+                    away(&w2);
                 }
             });
             crate::guard::watch(&w, false);

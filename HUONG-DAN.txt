@@ -27,8 +27,13 @@ Nền tảng · Lùi · Phát/Dừng · Tới · Repeat (Tắt → Lặp danh s�
 Trong ô search: ✕ xoá nhanh chữ đã gõ · ◎ video nhạc làm nền · nút thu gọn = ẩn toàn bộ giao diện (phím H hoặc nhấp đúp hình nền để hiện lại).
 
 SEARCH
-- Bấm vào ô search → hiện panel phía trên: chưa gõ thì có "Recently played" (bài gần đây) và
-  "Recent playlists" (playlist / album nghe gần đây);
+- Bấm vào ô search → hiện panel phía trên: chưa gõ thì có "Âm nhạc dành cho bạn", "Recently played"
+  (bài gần đây) và "Recent playlists" (playlist / album nghe gần đây);
+- "Âm nhạc dành cho bạn" (YouTube, cần đăng nhập: Cài đặt → Tài khoản): các playlist YouTube gợi ý cho
+  bạn ở Trang chủ → Âm nhạc — các Tuyển tập (danh sách kết hợp), Danh sách nhạc kết hợp của tôi, tuyển
+  tập nhạc của nghệ sĩ — theo đúng các hàng như trên YouTube. Bấm để phát; Tuyển tập phát tiếp liên tục
+  như trên YouTube và hiện "Danh sách kết hợp" ở bên trái. Tự làm mới mỗi 15 phút. Chưa đăng nhập thì
+  có một ô nhỏ mời đăng nhập (bấm × để ẩn).
   gõ thì có "Top Results" (bìa lớn) + "Songs" (danh sách). ↑ ↓ chọn, Enter phát, Esc đóng.
 - Ô playlist của YouTube Music có nút tim: lưu playlist / album vào thư viện YouTube Music (cần đăng
   nhập YouTube trước: Cài đặt → Tài khoản). Nút + trên "Continue Playing" lưu danh sách bên trái
@@ -50,7 +55,8 @@ NỀN TẢNG (search ngay trên nền tảng đã chọn)
 - SoundCloud: phát trong hình nền.
 - Spotify: search Spotify, phát trên app Spotify (cần kết nối tài khoản + Premium).
 - Spotify Web Player / Apple Music / Amazon Music: mở bài trên trình duyệt/app.
-Bài phát ở app khác vẫn được nhận qua Windows Media: bìa, lyrics, màu, điều khiển.
+Bài bạn mở từ Wallplayer sang Spotify, Spotify Web hay Apple Music vẫn hiện lại trên trình phát qua Windows
+(bìa, lyrics, màu, điều khiển), kể cả các bài Spotify tự phát tiếp sau đó.
 
 TÀI KHOẢN (icon nền tảng → Accounts…, hoặc Cài đặt → Tài khoản)
 - YouTube / YouTube Music: Sign in bằng Google → có Premium thì không quảng cáo.
@@ -97,13 +103,15 @@ cũng được), nội dung bên phải. Esc hoặc bấm ra ngoài để đóng
   Thanh Blur làm mờ nền. Nút ◎ bật/tắt video nền. Phụ đề và ô "video tiếp theo" của YouTube luôn được ẩn.
   Display: chọn màn hình hiển thị (hoặc khay hệ thống → "Move to next display"). Màn hình dọc tự xếp dọc.
   Nhiều màn hình (khay hệ thống → "Fill other displays"): các màn còn lại hiện cùng giao diện theo cài đặt
-  của màn chính, không có nút bấm và không phát tiếng.
+  của màn chính, không có thanh phát và không phát tiếng. Playlist và cover flow ở màn phụ bấm được: bài bạn
+  chọn sẽ phát ở màn chính.
   Video quality (YouTube): Auto, 360p … 4K (YouTube chọn mức gần nhất mà video thật sự có).
 - Đồng hồ: bật/tắt; 7 kiểu Tall, Outline, Thin, Rounded, Serif, Bold, Mono;
   vị trí Top / Top left / Top right / Bottom left / Bottom right.
 - Lời bài hát: Style Player (karaoke) hoặc YouTube captions (phụ đề nền đen);
   14 hiệu ứng: Stack, Apple Music, Line, Bounce, Typewriter, Glow, và kiểu CapCut: Pop, Karaoke fill, Shake,
-  Jiggle, Glitch, Wave, Zoom, Slide; vị trí Center / Left / Right / Bottom; 5 font, 3 cỡ chữ,
+  Jiggle, Glitch, Wave, Zoom, Slide; vị trí Center / Left / Right / Bottom (màn hình dọc: Center / Left / Right
+  đặt lời ngay dưới cover flow, Bottom đặt dưới playlist); 5 font, 3 cỡ chữ,
   chữ thường / Hoa đầu / IN HOA.
 - Viền sáng: bật/tắt; Colour from = Album cover hoặc Live video (màu thật của video đang chiếu);
   11 hiệu ứng (rê chuột lên tên để xem trước); Where: cả viền / cạnh dưới / cạnh trên / các góc;
@@ -111,8 +119,8 @@ cũng được), nội dung bên phải. Esc hoặc bấm ra ngoài để đóng
 - Bố cục: bật/tắt Player bar, Search field, Cover flow, Playlist, "Album cover as the tray icon".
 - Hiệu năng: xem mục NHẸ MÁY.
 - Tài khoản: xem mục TÀI KHOẢN.
-- Chung: Ngôn ngữ, Behind desktop icons, phím tắt Search from anywhere, Cập nhật, Chính sách quyền riêng tư,
-  Tự kiểm tra, Thoát.
+- Chung: Ngôn ngữ, Ẩn icon desktop, Phím tắt (Tìm nhạc từ mọi nơi, Hiện / ẩn icon desktop), Cập nhật,
+  Ủng hộ (đánh sao Wallplayer trên GitHub), Chính sách quyền riêng tư, Tự kiểm tra, Thoát.
 
 NHẸ MÁY (Cài đặt → Hiệu năng)
 - Dừng nhạc: viền sáng và nền chậm dần rồi đứng yên, app thôi vẽ hẳn. Phát lại là chạy tiếp ngay.
@@ -122,13 +130,15 @@ NHẸ MÁY (Cài đặt → Hiệu năng)
   cửa sổ phóng to che kín màn hình, Wallplayer ngừng vẽ và tạm dừng video nền ở màn hình đó (nhạc vẫn phát).
   Thu nhỏ cửa sổ là chạy lại. Tắt mục này nếu bạn dùng cửa sổ trong suốt và muốn thấy nền chạy phía sau.
 - Dòng "Now: ..." cho biết app đang ở chế độ nào.
+- Startup → "High priority" (Ưu tiên cao): mở Wallplayer ngay khi đăng nhập, trước các app khác, tải với ưu
+  tiên cao (xem mục Start with Windows bên dưới).
 
 NGÔN NGỮ
 - Cài đặt → Chung → Ngôn ngữ: English / Tiếng Việt. Máy để tiếng Việt thì app tự dùng tiếng Việt. Menu icon khay đổi theo.
 
 NHẠC TRÊN MÁY
 - Bấm nút thư mục cạnh tiêu đề playlist bên trái → "Add a folder…" chọn thư mục nhạc (mp3, m4a, flac, wav, ogg…),
-  hoặc kéo thả thư mục / bài hát vào Wallplayer (khi app đang nổi lên: Ctrl+Alt+Space, hoặc chế độ không nằm sau icon).
+  hoặc kéo thả thư mục / bài hát vào Wallplayer (khi app đang nổi lên: Ctrl+Alt+Space).
 - App đọc tên bài, ca sĩ, ảnh bìa trong file (không có thì lấy từ tên file "Ca sĩ - Tên bài"). Thư mục được nhớ:
   lần sau chỉ cần bấm "Play my music" hoặc "Shuffle". Bấm Remove để bỏ một thư mục.
 - Kéo thả ảnh hoặc video vào app = đặt làm hình nền.
@@ -147,9 +157,25 @@ VIỀN SÁNG, ICON KHAY, MV
   các góc, và "Light on each display" bật tắt viền sáng riêng từng màn hình.
 - Icon khay đổi thành ảnh bìa bài đang phát với vòng tròn đập theo nhạc (Cài đặt → Bố cục → "Album cover as the tray icon").
 - Khi MV đang làm hình nền: các chấm nhỏ phía trên ô tìm kiếm = MV của bài và MV khác của cùng ca sĩ, bấm để đổi.
-- Nhạc phát ở 2 nơi cùng lúc (Wallplayer và Spotify / trình duyệt): cả hai cứ phát, Wallplayer không tự dừng bên nào.
-  Khi bài trong Wallplayer đã tạm dừng quá 1 phút mà app khác đang phát, trình phát chuyển sang hiện bài của app đó;
-  bấm một bài trong playlist để quay lại.
+  App tự giữ MV khớp với tiếng. Nếu miệng ca sĩ vẫn lệch lời thì MV đó là bản dựng khác của bài (intro dài hơn,
+  có đoạn phim, bản cắt ngắn): bấm chấm khác, hoặc phát thẳng video YouTube của bài (hình và tiếng cùng một video).
+- Wallplayer chỉ hiện những gì bạn phát từ Wallplayer. Video trên trình duyệt (Facebook, YouTube…), game, hay nhạc
+  bạn tự mở ở app khác đều bị bỏ qua: không bìa, không lyrics, không MV, không vào History. Wallplayer cũng không
+  tự dừng app khác: hai bên cứ phát.
+
+KIỂM TRA CỦA TIKTOK
+- Đôi khi TikTok đòi kiểm tra nhanh (kéo mảnh ghép) trước khi cho xem video. Wallplayer mở một cửa sổ nhỏ chỉ có mảnh ghép
+  (nếu không thấy mảnh ghép thì hiện cả trang TikTok): bạn giải ở đó. Cửa sổ tự đóng khi hết yêu cầu, hoặc bấm X để đóng. Xong Wallplayer tự tải lại video.
+
+ĐÁNH SAO TRÊN GITHUB (Cài đặt → Chung → Ủng hộ)
+- Bấm "Đăng nhập và đánh sao": một cửa sổ GitHub mở ra, bạn đăng nhập một lần (Wallplayer không thấy mật khẩu,
+  phiên đăng nhập chỉ nằm trong app), rồi Wallplayer đánh sao repo giúp tài khoản của bạn. Không cần tự mở repo.
+  Từ lần sau nút là "Đánh sao trên GitHub"; đã đánh sao thì app báo "Bạn đã đánh sao". "Đăng xuất GitHub" xoá phiên đăng nhập.
+- Dùng được 3 ngày mà chưa đánh sao thì hiện một thẻ nhỏ hỏi một lần; bấm "Để sau" thì 30 ngày sau hỏi lại.
+  Đã đăng nhập GitHub trong app và đã đánh sao thì không bao giờ hỏi.
+- "Chia sẻ cho bạn bè → Sao chép link" chép link GitHub của Wallplayer để gửi app cho bạn bè.
+- Chạy giống nhau trên Windows, Linux và macOS. Nếu GitHub đổi trang và app không tìm thấy nút, app báo rõ
+  và đưa nút "Mở trên GitHub".
 
 CẬP NHẬT (không cần file cài)
 - Mỗi lần mở, Wallplayer kiểm tra ngầm một lần, không hiện gì lên màn hình. Có bản mới thì mục trong menu
@@ -162,8 +188,8 @@ CẬP NHẬT (không cần file cài)
 
 TIKTOK
 - Chọn TikTok ở nút nền tảng (bên trái thanh phát nhạc). Giữa màn hình thành một video dọc, từng video một như
-  app TikTok: không có playlist, đồng hồ dời sang bên trái, nền là chính video đó làm mờ, lan ra toàn màn hình
-  (khi tiết kiệm pin thì là ảnh tĩnh).
+  app TikTok: không có playlist, đồng hồ dời sang bên trái, nền là khung hình của video đó làm mờ, lan ra
+  toàn màn hình.
 - Qua video sau / trước: lăn chuột trên video, phím ↓ / ↑, hoặc nút ▲ ▼ (và ⏮ ⏭ trên thanh phát).
   Bấm vào video để dừng / phát.
 - Tự cuộn (nút dưới ▼): bật thì hết video tự sang video tiếp theo; tắt thì mỗi video phát lặp lại.
@@ -172,15 +198,31 @@ TIKTOK
   (muốn viết bình luận thì app mở video trên TikTok).
 - "Dành cho bạn" là bảng tin TikTok của bạn khi đã đăng nhập TikTok (Cài đặt → Tài khoản → TikTok), chưa
   đăng nhập thì là bảng tin chung. Gõ vào ô search rồi Enter để xem video theo từ khóa; nút "Dành cho bạn"
-  quay lại bảng tin. "Tiếp theo" bên phải hiện 3 video kế tiếp.
+  quay lại bảng tin. "Tiếp theo" bên phải hiện 3 video kế tiếp; chú thích dài có nút "Xem thêm" để đọc hết.
+- "Đã follow" và "Bạn bè" cạnh "Dành cho bạn": video từ các tài khoản bạn follow và từ bạn bè (cần đăng nhập
+  TikTok trước).
+- Trang cá nhân: bấm vào ảnh hoặc tên tác giả cạnh video. Trang cá nhân mở thay chỗ "Tiếp theo" (màn hình dọc
+  thì trồi lên che phần dưới video): ảnh, tên, số đã follow, follower, lượt thích, tiểu sử và các video của
+  họ. Bấm vào một video để xem các video của họ từ video đó; nút "@tên" mở lại trang cá nhân, còn "Dành cho
+  bạn" (hoặc tab bạn đang xem trước đó) đưa bạn về đúng video lúc nãy. Bấm ✕ để đóng trang cá nhân.
+- Tải video: trong lúc bạn xem, 2 video kế tiếp được tải sẵn ở chỗ khuất (lần lượt từng video) và tải trước
+  vài giây đầu trong im lặng, nên lướt là video sau chạy ngay; video vừa xem được giữ lại để quay lại, video
+  TikTok không phát được thì tự bỏ qua. "Dành cho bạn" mở ngay bằng các video lần trước bạn chưa xem tới,
+  trong lúc TikTok gửi video mới. Cài đặt → Chung → Tự kiểm tra cho biết video TikTok khởi động nhanh cỡ nào
+  trên máy bạn. Chế độ tiết kiệm pin chỉ tải sẵn 1 video.
 - Cách hoạt động: TikTok không mở bảng tin cho app khác, nên Wallplayer mở chính trang TikTok ở chỗ khuất (với
   phiên đăng nhập TikTok của bạn) để đọc danh sách video, và phát từng video bằng trình phát nhúng chính thức
   của TikTok. Nếu TikTok đòi xác minh, bấm "Mở TikTok", làm theo, rồi bấm "Xong".
+- Màn hình phụ chỉ hiện nền mờ lấy từ hình của video đang phát ở màn chính: không có video, nút hay thông tin.
+- Màn hình dọc: khung video và các nút to hơn, thông tin video và "Tiếp theo" nằm dưới video, đồng hồ nhỏ ở phía
+  trên video. Chú thích dài thì cuộn trong khung (lăn chuột hoặc kéo).
 - Chọn nền tảng khác để thoát TikTok. Lần mở sau Wallplayer vẫn ở TikTok nếu bạn thoát khi đang ở đó (đứng yên
   cho tới khi bạn bấm phát).
 
 NẾU GIAO DIỆN BIẾN MẤT
-Giao diện Wallplayer chạy bằng Microsoft Edge WebView2. Nếu bộ máy này dừng, Wallplayer tự mở lại sau vài giây
+Giao diện Wallplayer chạy bằng Microsoft Edge WebView2. Nếu bộ máy này dừng, Wallplayer tự mở lại sau vài giây. Trên Windows 11
+24H2 trở lên, giao diện nằm ngay dưới lớp icon desktop nên không mất khi Windows dựng lại lớp hình nền (mở game, đổi hình nền,
+màn hình thức dậy); nếu vẫn mất, Wallplayer tự mở lại
 (tối đa 3 lần trong 10 phút; quá số đó thì thoát ở khay hệ thống rồi mở lại). Nhật ký ghi ở
 %LOCALAPPDATA%\com.tan.wallplayer\wallplayer.log.
 
@@ -203,23 +245,65 @@ CONTINUE PLAYING (danh sách bên trái)
   bấm một bài để phát lại, bấm nút lần nữa để quay về Continue Playing.
 
 PHÍM TẮT
-Chỉ có một phím tắt toàn cục: "Search from anywhere" (mặc định Ctrl+Alt+Space) - gọi ô search từ bất kỳ đâu.
-Đổi phím: Cài đặt → Chung → Search from anywhere → bấm nút → bấm tổ hợp phím mới (bàn phím, cần kèm Ctrl/Alt/Shift,
-hoặc F1–F24), hoặc nút chuột giữa / nút bên (back, forward), có thể kèm Ctrl/Alt/Shift. Esc để hủy, Reset để về mặc định.
-(Chuột trái và phải không dùng được.)
+Hai phím tắt toàn cục, dùng được từ bất kỳ app nào:
+- "Tìm nhạc từ mọi nơi" (mặc định Ctrl+Alt+Space): gọi ô search.
+- "Hiện / ẩn icon desktop" (mặc định Ctrl+Alt+D): bật / tắt "Ẩn icon desktop" (xem bên dưới).
+Đổi phím: Cài đặt → Chung → Phím tắt → bấm nút → bấm tổ hợp phím mới (cần kèm Ctrl/Alt/Shift, hoặc F1–F24).
+Riêng tìm nhạc còn nhận nút chuột giữa / nút bên (back, forward), có thể kèm Ctrl/Alt/Shift. Esc để hủy, Đặt lại
+để về mặc định. (Chuột trái và phải không dùng được.) macOS mặc định là ⇧⌘Space và ⌃⌥D; Linux không có phím
+hiện / ẩn icon.
 
 CHẾ ĐỘ ĐẶT TRÊN DESKTOP (chuột phải biểu tượng khay)
-- Mặc định (giống Wallpaper Engine): Wallplayer nằm trong lớp hình nền, phía sau icon desktop.
-  Nhờ vậy bấm Win + D, Show desktop hay Win + M thì Wallplayer vẫn hiện như hình nền.
-  Chuột vẫn dùng được: rê, bấm, kéo, cuộn trên vùng desktop trống (không phải trên icon).
-  Khi bấm vào ô search, Wallplayer tạm nổi lên để bạn gõ chữ; bấm ra ngoài thì trở lại nền.
-  Phím tắt đơn (Space, H = ẩn giao diện, L, E...) chỉ dùng được khi Wallplayer đang nổi lên (Ctrl+Alt+Space).
-- Bỏ tick "Behind desktop icons": Wallplayer thành cửa sổ thường nằm sát đáy, che icon desktop,
-  bấm trực tiếp mọi nút; khi Win + D thì app tự cố hiện lên thay desktop trống (kém ổn định hơn).
-- "Hide desktop icons" (mặc định bật): tự ẩn toàn bộ icon desktop kể cả Thùng rác khi Wallplayer chạy,
-  thoát Wallplayer thì icon hiện lại. Bỏ tick trong menu khay nếu muốn hiện icon.
-  (Nếu tắt app bằng Task Manager mà icon vẫn ẩn: mở lại Wallplayer rồi bỏ tick, hoặc chuột phải desktop > View > Show desktop icons.)
-- "Start with Windows": tự chạy khi mở máy (cũng bật/tắt được trong Cài đặt → Chung).
+- Giống Wallpaper Engine: Wallplayer nằm trong lớp hình nền, phía sau icon desktop. Nhờ vậy bấm Win + D,
+  Show desktop hay Win + M thì Wallplayer vẫn hiện như hình nền. Khi bấm vào ô search, Wallplayer tạm nổi lên
+  để bạn gõ chữ; bấm ra ngoài thì trở lại nền. Phím tắt đơn (Space, H = ẩn giao diện, L, E...) chỉ dùng được
+  khi Wallplayer đang nổi lên (Ctrl+Alt+Space).
+- "Ẩn icon desktop" (menu khay và Cài đặt → Chung; bấm Ctrl+Alt+D để đổi nhanh):
+  · Bật (mặc định): ẩn toàn bộ icon desktop kể cả Thùng rác, chuột trên desktop dùng cho player: rê, bấm,
+    kéo, cuộn.
+  · Tắt: hiện icon và chỉ bấm được icon; player vẫn chạy như hình nền động phía sau (Ctrl+Alt+Space vẫn gọi
+    được player lên).
+  Thoát Wallplayer thì icon hiện lại. (Nếu tắt app bằng Task Manager mà icon vẫn ẩn: mở lại Wallplayer rồi bấm
+  Ctrl+Alt+D, hoặc chuột phải desktop > View > Show desktop icons.)
+- Không còn tuỳ chọn "Behind desktop icons": Wallplayer giờ luôn nằm sau icon.
+- "Start with Windows": tự chạy khi mở máy (cũng bật/tắt được trong Cài đặt → Chung). App đợi desktop sẵn sàng
+  rồi mới nằm xuống dưới icon. Nếu chuyển thư mục Wallplayer sang chỗ khác, mở Wallplayer ở chỗ mới một lần là
+  Windows sẽ chạy đúng bản đó.
+- "High priority" (Ưu tiên cao, trong Cài đặt → Hiệu năng): Wallplayer mở ngay khi đăng nhập, trước các app
+  khởi động khác (bình thường Windows mở chúng lần lượt, có độ trễ), chạy ưu tiên cao cho tới khi giao diện
+  hiện lên rồi trở lại bình thường. App dùng một tác vụ Task Scheduler của chính tài khoản bạn
+  ("Wallplayer - <tên bạn>"), không cần quyền quản trị. Tắt đi là quay về cách mở bình thường.
+
+NẾU MỞ MÁY MÀ WALLPLAYER KHÔNG TỰ CHẠY
+1. Vào Cài đặt → Chung, tắt "Start with Windows" rồi bật lại, hoặc bật "High priority" trong Cài đặt → Hiệu năng. Việc này cũng bật lại Wallplayer trong danh sách
+   của chính Windows (Task Manager → Startup apps, hoặc Settings → Apps → Startup), nơi nó có thể đang bị tắt.
+2. Wallplayer chưa có chữ ký số, và file giải nén từ zip tải về bị Windows đánh dấu "từ Internet". Chuột phải
+   Wallplayer.exe → Properties → tick "Unblock" → OK để Windows không giữ nó lại.
+3. Vẫn không được: mở %LOCALAPPDATA%\com.tan.wallplayer\wallplayer.log, nếu Windows có chạy app sẽ có dòng
+   "started with Windows".
+
+LINUX VÀ MACOS (BẢN THỬ)
+Hai bản này chưa được chạy thử trên máy Linux hay Mac thật. Mỗi hệ có file zip riêng ở trang phát hành:
+- Linux (64-bit): Wallplayer-Linux-x64.zip. Giải nén rồi chạy Wallplayer/wallplayer. Cần WebKitGTK 4.1
+  (Ubuntu 22.04 trở lên; nếu không mở được: sudo apt install libwebkit2gtk-4.1-0 libayatana-appindicator3-1).
+- macOS (chip Apple và Intel): Wallplayer-macOS.zip. Giải nén rồi kéo Wallplayer.app vào Applications.
+Khác với Windows:
+- Linux: Wallplayer trở thành chính desktop (cửa sổ desktop kiểu X11, loại mà trình quản lý file dùng), nằm
+  dưới mọi app và có mặt ở mọi workspace; "Show desktop" không làm nó biến mất. Nó phủ lên icon desktop
+  của trình quản lý file (nếu có) và nhận chuột trực tiếp (cả ở màn phụ). Trên phiên Wayland, app chạy qua XWayland.
+  "Mở khi đăng nhập" tạo file ~/.config/autostart/wallplayer.desktop. Bài mở từ Wallplayer sang app khác
+  (Spotify, trình duyệt) đọc qua MPRIS; âm lượng hệ thống qua PipeWire / PulseAudio; viền sáng nghe nhạc
+  qua `parec` hoặc `pw-record`.
+- macOS: Wallplayer nằm trên desktop của mọi Space, dưới mọi app. Bật "Ẩn icon desktop" thì nó phủ lên
+  icon của Finder và nhận chuột (ở mọi màn hình); tắt thì nó nằm dưới các icon và chỉ bấm được icon. Bấm ⌃⌥D để đổi nhanh. "Mở khi đăng nhập" tạo một LaunchAgent
+  (~/Library/LaunchAgents/com.tan.wallplayer.plist). App chưa được Apple ký: lần đầu hãy chuột phải
+  Wallplayer.app → Open. Bài bạn mở từ Wallplayer sang Spotify hay Apple Music hiện lên trình phát
+  (macOS hỏi một lần có cho Wallplayer điều khiển không). Phím tắt tìm nhạc là ⇧⌘Space, vì macOS dùng ⌃⌥Space để đổi bàn phím
+  (Tiếng Việt ⇄ English). Viền sáng chạy theo hiệu ứng riêng: macOS không cho app nghe âm thanh hệ thống
+  nếu chưa cấp quyền Ghi màn hình.
+- TikTok (Đã follow, Bạn bè, trang cá nhân, tải sẵn video) chạy giống Windows; riêng các trang TikTok ẩn trên
+  Linux và macOS vẫn tải hình (Windows bỏ qua hình để dành đường truyền).
+- Không có trên Linux / macOS: "Ưu tiên cao" (High priority, tính năng của Windows).
 
 GIỚI HẠN ĐÃ BIẾT
 - Một số video YouTube chặn nhúng: app tự thử video khác.

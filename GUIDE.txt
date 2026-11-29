@@ -32,8 +32,12 @@ In the search field: ✕ clears what you typed · ◎ music video wallpaper · t
 whole interface (H, or a double-click on the wallpaper, brings it back).
 
 SEARCH
-- Click the search field (or press Ctrl + Alt + Space): with nothing typed you see "Recently played" and
-  "Recent playlists" (playlists and albums you played lately).
+- Click the search field (or press Ctrl + Alt + Space): with nothing typed you see "Music for you",
+  "Recently played" and "Recent playlists" (playlists and albums you played lately).
+- "Music for you" (YouTube, signed in: Settings → Accounts): the playlists YouTube picks for you under
+  Home → Music — your Mixes, My Mix, artist mixes — in the same rows as on YouTube. Click one to play
+  it; a Mix keeps going like on YouTube and shows as "YouTube Mix" on the left. It reloads every 15
+  minutes. Signed out, a small card offers to sign in (× hides it).
 - Playlist cards from YouTube Music have a heart: it saves the playlist / album to your YouTube Music
   library (sign in to YouTube first: Settings → Accounts). The + button above Continue Playing saves
   the songs on the left as a new private playlist in YouTube Music.
@@ -51,7 +55,8 @@ PLATFORMS (search goes to the platform you choose)
 - SoundCloud: plays inside the wallpaper.
 - Spotify: searches Spotify and plays in the Spotify app (needs your account and Premium).
 - Spotify Web Player / Apple Music / Amazon Music: opens the song in your browser or app.
-Songs playing in other apps are still picked up through Windows: cover, lyrics, colours and controls.
+A song you start from Wallplayer in Spotify, Spotify Web or Apple Music comes back to the player through
+Windows (cover, lyrics, colours, controls), and so do Spotify's next songs after it.
 
 ACCOUNTS (platform icon → Accounts…, or Settings → Accounts)
 - YouTube / YouTube Music: sign in with Google; with Premium there are no ads.
@@ -73,7 +78,7 @@ THE PLAYLIST (left)
 YOUR OWN MUSIC (songs on this PC)
 - Click the folder button next to the playlist title → "Add a folder…" and pick a music folder
   (mp3, m4a, flac, wav, ogg…). Or drop folders or songs onto Wallplayer while it is in front
-  (Ctrl + Alt + Space, or with "Behind desktop icons" off).
+  (Ctrl + Alt + Space).
 - Titles, artists and covers are read from the files ("Artist - Title" file names work too). Lyrics and
   the edge light work as usual.
 - Folders are remembered: next time click "Play my music" or "Shuffle". "Remove" forgets a folder.
@@ -117,6 +122,9 @@ Esc or a click outside closes it.
 - Wallpaper:
   · Music video / cover: the music video of the song, kept in time; the album cover when there is none.
     Dots above the search field let you pick the song's own video or another video by the same artist.
+    The video is kept in time with the sound. If the singing still doesn't match, that video is a different
+    cut of the song (a longer intro, a story part, a radio edit): pick another dot, or play the song's
+    YouTube video itself (then the picture and the sound come from the same video).
   · My video: search YouTube for any video; it plays muted and loops behind everything.
   · Surprise me: city, nature and first-person walk videos picked to fit your songs; "New video each
     song", or "Another one" to change now.
@@ -124,11 +132,13 @@ Esc or a click outside closes it.
   Blur softens the background. The ◎ button turns the video background on and off.
   Display: which screen Wallplayer uses (or tray menu → "Move to next display"). Portrait screens get a
   vertical layout. Tray menu → "Fill other displays" shows the same skin on the other screens, without
-  controls or sound; they follow the main screen's settings. Video quality (YouTube): Auto, 360p … 4K.
+  the player bar or sound; they follow the main screen's settings. Their playlist and cover flow can be
+  clicked: the song you pick plays on the main screen. Video quality (YouTube): Auto, 360p … 4K.
 - Clock: on / off; 7 styles; position Top / Top left / Top right / Bottom left / Bottom right.
 - Lyrics: Player style (karaoke) or YouTube captions; 14 effects (Stack, Apple Music, Line, Bounce,
   Typewriter, Glow, Pop, Karaoke fill, Shake, Jiggle, Glitch, Wave, Zoom, Slide); position Center / Left /
-  Right / Bottom; 5 fonts, 3 sizes, lower case / Title / UPPER CASE.
+  Right / Bottom (on a portrait screen, Center / Left / Right put the lyrics right under the cover flow and
+  Bottom puts them under the playlist); 5 fonts, 3 sizes, lower case / Title / UPPER CASE.
 - Ambient Light (the edge light): on / off; colour from the album cover or the live video; 11 effects
   (Comet, Pulse, Spectrum, Rainbow, Aurora, Fire, Lava, Snake, Sparkle, Neon, Wave) — point at one to
   preview it; Where: whole frame, bottom, top or corners; Light on each display; Intensity and Blend.
@@ -138,9 +148,27 @@ Esc or a click outside closes it.
   720p). "Rest behind full-screen and maximised windows": Wallplayer stops drawing and pauses the
   background video while a game, a film or a maximised window covers the screen; the music keeps
   playing. When the music stops, the light slows down and stops drawing. "Now: …" shows the mode.
+  "High priority" (Startup): opens Wallplayer as soon as you sign in, before the other apps, and loads
+  it at high priority (see "Start with Windows" below).
 - Accounts: see ACCOUNTS above.
 - General: Language (English or Tiếng Việt, also the tray menu; Wallplayer uses Vietnamese when Windows
-  does), Behind desktop icons, Search from anywhere, Updates, Privacy policy, Self-test, Quit.
+  does), Hide desktop icons, Shortcuts (Search from anywhere, Show / hide desktop icons), Updates,
+  Support (star Wallplayer on GitHub), Privacy policy, Self-test, Quit.
+
+TIKTOK'S CHECK
+- Sometimes TikTok wants a quick check (a puzzle) before it shows videos. Wallplayer then opens a small window
+  with just the puzzle (if none appears it shows the whole TikTok page instead): solve it there. The window closes by itself when the check is gone, or close it with the X. Wallplayer
+  reloads the videos afterwards.
+
+STAR ON GITHUB (Settings -> General -> Support)
+- Press "Sign in & star": a window opens on GitHub, you sign in once (Wallplayer never sees your password; the
+  session stays inside the app), and Wallplayer stars the repo for your account. No need to open the repo.
+  After that the button reads "Star on GitHub", and once starred it says so. "Sign out of GitHub" forgets the session.
+- After 3 days of use, if the repo is not starred yet, a small card asks once; if you press "Not now" it asks
+  again 30 days later. If you are signed in to GitHub in Wallplayer and already starred, it never asks.
+- "Share with friends -> Copy link" copies Wallplayer's GitHub link so you can send the app to a friend.
+- Works the same on Windows, Linux and macOS. If GitHub changes its page and the button can't be found,
+  Wallplayer says so and offers "Open on GitHub".
 
 UPDATES (no installer)
 - Each time it starts, Wallplayer quietly checks GitHub once. When there is a new version, the tray menu
@@ -154,7 +182,7 @@ UPDATES (no installer)
 TIKTOK
 - Choose TikTok with the platform button (left of the player bar). The middle of the screen becomes one
   vertical video at a time, like the TikTok app: no playlist, the clock moves to the left, and the
-  video, blurred, lights the whole screen behind it (a still picture on battery saver).
+  video's picture, blurred, lights the whole screen behind it.
 - Next / previous video: scroll the mouse wheel over the video, press ↓ / ↑, or use the ▲ ▼ buttons
   (and ⏮ ⏭ on the player bar). Click the video to pause or play it.
 - Auto scroll (the button under ▼): on, the next video starts when one ends; off, each video loops.
@@ -163,43 +191,82 @@ TIKTOK
   (writing one opens the video on TikTok).
 - "For You" is your TikTok feed when you are signed in to TikTok (Settings → Accounts → TikTok),
   TikTok's general feed when you are not. Type in the search field and press Enter to watch a search;
-  the For You button brings the feed back. "Up next" on the right shows the next three videos.
+  the For You button brings the feed back. "Up next" on the right shows the next three videos;
+  "See more" under a long caption shows all of it.
+- Following and Friends, next to For You: videos from the accounts you follow and from your friends
+  (sign in to TikTok first).
+- Profiles: click the author's picture or name beside the video. Their profile opens in place of "Up
+  next" (on a portrait screen it rises over the lower part of the video): picture, name, following,
+  followers, likes, bio and their videos. Click one of their videos to watch theirs from that one; the
+  "@name" button opens the profile again, and For You (or the tab you came from) takes you back to the
+  video you left. ✕ closes the profile.
+- Loading: while you watch, the next two videos load out of sight (one at a time) and their first moments
+  download silently, so a swipe starts the next video at once; the one you just watched stays ready for
+  going back, and a video TikTok can't play is skipped. For You opens at once on the videos you had not
+  reached last time, while TikTok sends new ones. Settings → General → Self-test shows how fast TikTok
+  videos start on your PC. Power saving loads only the next video.
 - How it works: TikTok has no public feed for apps, so Wallplayer opens TikTok's own page out of sight
   (with your TikTok session) to read the list of videos, and plays each video in TikTok's official embed
   player. If TikTok asks for a check, press "Open TikTok", answer it, then "Done".
+- Other displays show only the blurred picture of the video playing on the main screen: no video, buttons
+  or details there.
+- On a portrait (upright) screen the video and its buttons are bigger, and the video's details and
+  "Up next" sit under the video, and the clock is small above it. A long caption scrolls inside its box
+  (mouse wheel or drag).
 - Pick another platform to leave TikTok. Wallplayer starts again on TikTok if that is where you left it
   (paused until you press play).
 
-MUSIC IN TWO PLACES
-Wallplayer never pauses other apps, and music in another app (Spotify, a browser…) never stops or replaces
-the song playing in Wallplayer: both keep playing. When Wallplayer's song has stayed paused for a minute
-while another app plays, the player shows that app's song (cover, lyrics, controls); play from the
-playlist to come back.
+MUSIC IN OTHER APPS
+Wallplayer only shows what you play from Wallplayer. A video in a browser tab (Facebook, YouTube…), a game,
+or music you start in another app by yourself is ignored: no cover, no lyrics, no music video, nothing in
+History. Wallplayer never pauses other apps either: both just play.
 
-SHORTCUT
-One global shortcut: "Search from anywhere" (Ctrl + Alt + Space by default) opens the search from any app.
-Change it in Settings → General → Search from anywhere: click the button, then press a new key combination (with
-Ctrl, Alt or Shift, or F1–F24) or the middle / side mouse buttons (with Ctrl, Alt or Shift if you like).
-Esc cancels, Reset goes back to Ctrl + Alt + Space. The left and right mouse buttons cannot be used.
+SHORTCUTS
+Two global shortcuts, from any app:
+- "Search from anywhere" (Ctrl + Alt + Space by default) opens the search.
+- "Show / hide desktop icons" (Ctrl + Alt + D by default) switches "Hide desktop icons" (see below).
+Change them in Settings → General → Shortcuts: click the button, then press a new key combination (with
+Ctrl, Alt or Shift, or F1–F24). Search also takes the middle / side mouse buttons (with Ctrl, Alt or
+Shift if you like). Esc cancels, Reset goes back to the default. The left and right mouse buttons cannot
+be used. On macOS the defaults are ⇧⌘Space and ⌃⌥D; on Linux there is no desktop icons shortcut.
 When Wallplayer is in front: Space play / pause, ← → previous / next, ↑ ↓ volume, H hide the interface,
 L full lyrics, E editor, [ ] lyrics timing, / search.
 
 ON THE DESKTOP (tray icon, right-click)
-- By default (like Wallpaper Engine) Wallplayer lives in the wallpaper layer, behind the desktop icons, so
-  Win + D, Show desktop and Win + M keep it on screen. The mouse still works on empty desktop space:
-  point, click, drag, scroll. Clicking the search field brings Wallplayer forward so you can type; a click
-  outside sends it back. Single-key shortcuts work only while it is in front (Ctrl + Alt + Space).
-- Untick "Behind desktop icons" to make it a normal window at the bottom: it covers the desktop icons and
-  every button takes clicks directly; after Win + D it tries to come forward (less reliable).
-- "Hide desktop icons" (on by default) hides every desktop icon, Recycle Bin included, while Wallplayer
-  runs and gives them back when you quit. (If Wallplayer was ended from Task Manager and the icons are
-  still hidden: start Wallplayer and untick it, or right-click the desktop → View → Show desktop icons.)
-- "Start with Windows": starts Wallplayer when you sign in (also in Settings → General).
+- Like Wallpaper Engine, Wallplayer lives in the wallpaper layer, behind the desktop icons, so Win + D,
+  Show desktop and Win + M keep it on screen. Clicking the search field brings Wallplayer forward so you
+  can type; a click outside sends it back. Single-key shortcuts work only while it is in front
+  (Ctrl + Alt + Space).
+- "Hide desktop icons" (tray menu and Settings → General; Ctrl + Alt + D switches it):
+  · On (the default): every desktop icon, Recycle Bin included, is hidden and the player takes the mouse
+    on the desktop: point, click, drag, scroll.
+  · Off: the icons show and only they take the mouse; the player stays a moving wallpaper behind them
+    (Ctrl + Alt + Space still brings it forward).
+  The icons come back when you quit. (If Wallplayer was ended from Task Manager and the icons are still
+  hidden: start Wallplayer and press Ctrl + Alt + D, or right-click the desktop → View → Show desktop icons.)
+- The old "Behind desktop icons" switch is gone: Wallplayer always sits behind the icons now.
+- "Start with Windows": starts Wallplayer when you sign in (also in Settings → General). It waits for the
+  desktop to be ready before going behind the icons. If you move the Wallplayer folder, open Wallplayer once
+  from the new place and it points Windows to it.
+- "High priority" (Settings → Performance): Wallplayer opens as soon as you sign in, before the other
+  startup apps (Windows normally starts them one by one, with a delay), and runs at high priority until
+  the skin is up, then goes back to normal. It uses a Task Scheduler task of your own account
+  ("Wallplayer - <your name>"), so no administrator rights are needed. Turn it off to go back to the
+  normal start.
+
+IF WALLPLAYER DOES NOT OPEN WHEN YOU SIGN IN
+1. In Settings → General, turn "Start with Windows" off and on again, or turn on "High priority" in Settings → Performance. This also switches it back on in
+   Windows' own list (Task Manager → Startup apps, or Settings → Apps → Startup), where it may be off.
+2. Wallplayer is not code-signed yet, and files from a downloaded zip are marked as coming from the
+   internet. Right-click Wallplayer.exe → Properties → tick "Unblock" → OK, so Windows does not hold it back.
+3. Still nothing: %LOCALAPPDATA%\com.tan.wallplayer\wallplayer.log shows "started with Windows" when Windows
+   did start it.
 
 IF THE SKIN DISAPPEARS
-Wallplayer runs its interface in Microsoft Edge WebView2. If that engine stops, Wallplayer starts itself
-again within a few seconds (at most 3 times in 10 minutes; after that, quit it from the tray and open it
-again). What happened is written to %LOCALAPPDATA%\com.tan.wallplayer\wallplayer.log.
+Wallplayer runs its interface in Microsoft Edge WebView2. On Windows 11 24H2 and later the skin sits right
+under the desktop icons, so it stays when Windows rebuilds the wallpaper layer (a game starting, a wallpaper
+change, the screen waking up). If the web engine stops or the skin still goes away, Wallplayer starts itself
+again within a few seconds (at most 3 times in 10 minutes; after that, quit it from the tray and open it again). What happened is written to %LOCALAPPDATA%\com.tan.wallplayer\wallplayer.log.
 
 SELF-TEST
 Press Ctrl + Shift + D (or Settings → General → Self-test) to check the Windows and YouTube features one by one
@@ -213,6 +280,31 @@ PRIVACY
 No account, no analytics, nothing is sent to the authors. On its own Wallplayer only contacts GitHub once
 at start to look for a new version (you can turn it off). Other services (YouTube, SoundCloud, Spotify,
 lyrics, translation) are used only when you use that feature. Details: PRIVACY.md on GitHub.
+
+LINUX AND MACOS (PREVIEW)
+These builds have not been tried on a real Linux PC or Mac yet. Each system has its own zip on the
+release page:
+- Linux (64-bit): Wallplayer-Linux-x64.zip. Unzip it and run Wallplayer/wallplayer. It needs WebKitGTK 4.1
+  (Ubuntu 22.04 or newer; if it does not start: sudo apt install libwebkit2gtk-4.1-0 libayatana-appindicator3-1).
+- macOS (Apple silicon and Intel): Wallplayer-macOS.zip. Unzip it and move Wallplayer.app to Applications.
+What differs from Windows:
+- Linux: Wallplayer becomes the desktop itself (an X11 desktop window, the kind file managers use), below
+  every app and on every workspace; "Show desktop" leaves it in place. It covers the desktop icons of
+  your file manager, if it shows any, and takes the mouse directly (the other displays too). On a Wayland session it runs through
+  XWayland. "Start at login" adds ~/.config/autostart/wallplayer.desktop. Songs started from Wallplayer in other
+  apps (Spotify, a browser) are read through MPRIS; the system volume from PipeWire / PulseAudio; the
+  ambient light hears the sound through `parec` or `pw-record`.
+- macOS: Wallplayer sits on the desktop of every Space, under all apps. With "Hide desktop icons" on it
+  covers Finder's icons and takes the mouse (on every display); off, it sits under them and only the icons
+  take the mouse. ⌃⌥D switches it. "Open at login" adds a
+  LaunchAgent (~/Library/LaunchAgents/com.tan.wallplayer.plist). The app is not signed by Apple: the
+  first time, right-click Wallplayer.app → Open. Songs you start from Wallplayer in Spotify or Apple
+  Music show in the player (macOS asks once whether Wallplayer may control them). The search shortcut is ⇧⌘Space, because
+  macOS uses ⌃⌥Space to switch the keyboard language. The ambient light follows its own animation:
+  macOS does not let apps hear the system sound without the Screen Recording permission.
+- TikTok (Following, Friends, profiles, loading ahead) works the same; on Linux and macOS the hidden
+  TikTok pages also load their pictures (Windows skips them to save the connection).
+- Not on Linux / macOS: "High priority" (a Windows feature).
 
 KNOWN LIMITS
 - Some YouTube videos cannot be embedded; Wallplayer tries another one.
