@@ -3004,6 +3004,7 @@ let dragMoved = 0;
 function dragScroll(el){
   el.addEventListener('wheel', e => {
     if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // sideways trackpad swipe already works
+    const box = el.closest('#results'); if (box && box.scrollHeight > box.clientHeight) return;   // search panel: the wheel scrolls the panel (drag a row to move it sideways)
     e.preventDefault(); el.scrollLeft += e.deltaY }, {passive: false});
   el.addEventListener('dragstart', e => e.preventDefault());
   el.addEventListener('pointerdown', e => {
@@ -3620,9 +3621,9 @@ function deskMouse(m){
     vmFire('pointermove', VM.down || el || document.body, x, y); vmFire('mousemove', VM.down || el || document.body, x, y); return }
   if (k === 'wheel'){ const el = document.elementFromPoint(x, y); if (!el) return;
     if (vmFire('wheel', el, x, y, {deltaY: -m.d, deltaMode: 0})){   // not handled by the page: scroll the nearest scrollable box ourselves
-      for (let n = el; n && n !== document.body; n = n.parentElement){ const cs = getComputedStyle(n);
-        if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight){ n.scrollTop -= m.d; break }
-        if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth){ n.scrollLeft -= m.d; break } } }
+      const up = vmPath(el), can = (n, ax, s, c) => /(auto|scroll)/.test(getComputedStyle(n)[ax]) && n[s] > n[c];
+      const v = up.find(n => can(n, 'overflowY', 'scrollHeight', 'clientHeight')), h = !v && up.find(n => can(n, 'overflowX', 'scrollWidth', 'clientWidth'));
+      if (v) v.scrollTop -= m.d; else if (h) h.scrollLeft -= m.d }
     return }
   if (k === 'down'){
     const el = vmHover(x, y); VM.down = el; if (!el) return;
@@ -3885,7 +3886,7 @@ async function loadMonitors(){
 $('#moreBtn').onclick = e => { e.stopPropagation(); openAppPop() };
 $('#listBtn').onclick = () => { S.qOff = !S.qOff; applyToggles() };
 $('#dimBtn').onclick = () => { S.dim = !S.dim; applyToggles() };
-/* desktop icons shown: the skin is under them, but the player bar and open menus still take the mouse.
+/* desktop icons shown: the skin is under them, but the player bar, search and open menus still take the mouse.
    Tell Windows where they are (window pixels); it sends only clicks there to the page. */
 let zoneKey = '';
 function pushZones(){
@@ -3893,7 +3894,7 @@ function pushZones(){
   let z = [];
   if (S.ui.hide_icons === false){
     const d = window.devicePixelRatio || 1;
-    for (const e of document.querySelectorAll('#bar, .menu.open')){
+    for (const e of document.querySelectorAll('#bar, .menu.open, #app:not(.hide-search) #searchBox, #app.searching #results')){
       const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') continue;
       z.push([Math.round(r.left * d), Math.round(r.top * d), Math.round(r.width * d), Math.round(r.height * d)]);
     }

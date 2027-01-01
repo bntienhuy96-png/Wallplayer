@@ -240,8 +240,8 @@ ON THE DESKTOP (tray icon, right-click)
 - "Hide desktop icons" (tray menu and Settings → General; Ctrl + Alt + D switches it):
   · On (the default): every desktop icon, Recycle Bin included, is hidden and the player takes the mouse
     on the desktop: point, click, drag, scroll.
-  · Off: the icons show and only they take the mouse; the player stays a moving wallpaper behind them
-    (Ctrl + Alt + Space still brings it forward).
+  · Off: the icons show and take the mouse, except over the player bar, search and open menus, which still
+    work (Windows). The rest stays a moving wallpaper behind them (Ctrl + Alt + Space brings it forward).
   The icons come back when you quit. (If Wallplayer was ended from Task Manager and the icons are still
   hidden: start Wallplayer and press Ctrl + Alt + D, or right-click the desktop → View → Show desktop icons.)
 - The old "Behind desktop icons" switch is gone: Wallplayer always sits behind the icons now.

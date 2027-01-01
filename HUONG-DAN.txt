@@ -273,8 +273,8 @@ CHẾ ĐỘ ĐẶT TRÊN DESKTOP (chuột phải biểu tượng khay)
 - "Ẩn icon desktop" (menu khay và Cài đặt → Chung; bấm Ctrl+Alt+D để đổi nhanh):
   · Bật (mặc định): ẩn toàn bộ icon desktop kể cả Thùng rác, chuột trên desktop dùng cho player: rê, bấm,
     kéo, cuộn.
-  · Tắt: hiện icon và chỉ bấm được icon; player vẫn chạy như hình nền động phía sau (Ctrl+Alt+Space vẫn gọi
-    được player lên).
+  · Tắt: hiện icon và bấm được icon; trên Windows, thanh player, ô tìm kiếm và menu đang mở vẫn bấm được.
+    Phần còn lại chạy như hình nền động phía sau (Ctrl+Alt+Space gọi player ra trước).
   Thoát Wallplayer thì icon hiện lại. (Nếu tắt app bằng Task Manager mà icon vẫn ẩn: mở lại Wallplayer rồi bấm
   Ctrl+Alt+D, hoặc chuột phải desktop > View > Show desktop icons.)
 - Không còn tuỳ chọn "Behind desktop icons": Wallplayer giờ luôn nằm sau icon.
