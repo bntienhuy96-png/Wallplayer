@@ -133,7 +133,7 @@ Esc or a click outside closes it.
   Display: which screen Wallplayer uses (or tray menu → "Move to next display"). Portrait screens get a
   vertical layout. Tray menu → "Fill other displays" shows the same skin on the other screens, without
   the player bar or sound; they follow the main screen's settings. Their playlist and cover flow can be
-  clicked: the song you pick plays on the main screen. Video quality (YouTube): Auto, 360p … 4K.
+  clicked: the song you pick plays on the main screen. Video quality (YouTube): Auto, 360p … 2K (1440p), 4K.
 - Clock: on / off; 7 styles; position Top / Top left / Top right / Bottom left / Bottom right.
 - Lyrics: Player style (karaoke) or YouTube captions; 14 effects (Stack, Apple Music, Line, Bounce,
   Typewriter, Glow, Pop, Karaoke fill, Shake, Jiggle, Glitch, Wave, Zoom, Slide); position Center / Left /
@@ -144,8 +144,8 @@ Esc or a click outside closes it.
   preview it; Where: whole frame, bottom, top or corners; Light on each display; Intensity and Blend.
 - Layout: Player bar, Search field, Cover flow, Playlist, and "Album cover as the tray icon" (the tray icon
   shows the song's cover with a ring that beats).
-- Performance: Power Auto (lighter on battery or with Energy Saver), Full or Saver (30 fps, video up to
-  720p). "Rest behind full-screen and maximised windows": Wallplayer stops drawing and pauses the
+- Performance: Power Auto (lighter on battery or with Energy Saver), Full (the moving parts at up to about
+  60 fps, also on 120–240 Hz screens) or Saver (30 fps, video up to 720p). "Rest behind full-screen and maximised windows": Wallplayer stops drawing and pauses the
   background video while a game, a film or a maximised window covers the screen; the music keeps
   playing. When the music stops, the light slows down and stops drawing. "Now: …" shows the mode.
   "High priority" (Startup): opens Wallplayer as soon as you sign in, before the other apps, and loads
@@ -274,12 +274,24 @@ Press Ctrl + Shift + D (or Settings → General → Self-test) to check the Wind
 
 UNINSTALLING
 In the tray menu untick "Start with Windows", then "Quit Wallplayer", and delete the Wallplayer folder.
-To remove settings and sign-ins too, delete the com.tan.wallplayer folders in %APPDATA% and %LOCALAPPDATA%.
+To remove settings, sign-ins and the saved lyrics too, delete the com.tan.wallplayer folders in %APPDATA% and
+%LOCALAPPDATA% (Linux: ~/.config and ~/.cache; macOS: ~/Library/Application Support and ~/Library/Caches).
 
 PRIVACY
 No account, no analytics, nothing is sent to the authors. On its own Wallplayer only contacts GitHub once
 at start to look for a new version (you can turn it off). Other services (YouTube, SoundCloud, Spotify,
 lyrics, translation) are used only when you use that feature. Details: PRIVACY.md on GitHub.
+Lyrics, translations, captions and music-video lookups are kept on your PC for up to 30 days (searches for
+15 minutes), so a song played again asks nothing. If a service says Wallplayer asks too often, Wallplayer
+leaves it alone for a few minutes and uses the other sources meanwhile.
+YouTube is asked by Wallplayer's own web engine (the one that plays the videos), from two hidden YouTube pages,
+with your own YouTube cookies: exactly like YouTube Music in a browser. A search asks YouTube once; the full
+list of albums and playlists loads when you open the Playlists tab. If YouTube still asks Wallplayer to slow
+down, wait a few minutes, or sign in to YouTube (Settings → Accounts).
+Search: typing only suggests; press Enter (or click a suggestion) to search.
+Typing suggestions: yours first (clock icon: searches you made, singers and songs you played, liked songs, saved
+playlists; kept on your PC only, shown at once), then YouTube Music's when you stop typing (often reused from
+what you typed before, so YouTube is rarely asked).
 
 LINUX AND MACOS (PREVIEW)
 These builds have not been tried on a real Linux PC or Mac yet. Each system has its own zip on the

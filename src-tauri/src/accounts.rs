@@ -22,7 +22,24 @@ use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, Webview
 
 use crate::net::{client, Collection, Track};
 
+/// Used when the engine's version cannot be read (and on Linux/macOS for now).
 pub const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+/// The Chrome identity of every web view (Google's sign-in refuses embedded web views).
+/// On Windows it carries the real version of the WebView2 engine in use, so what the web views
+/// say they are matches what they are, and it never gets old.
+pub fn ua() -> &'static str {
+    static U: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    U.get_or_init(|| {
+        #[cfg(windows)]
+        if let Some(major) = tauri::webview_version().ok().and_then(|v| v.split('.').next().and_then(|m| m.trim().parse::<u32>().ok())) {
+            if major >= 100 {
+                return format!("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{major}.0.0.0 Safari/537.36");
+            }
+        }
+        UA.to_string()
+    })
+}
 /// Must be identical for every webview of the app (shared WebView2 environment).
 pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,UserAgentClientHint --autoplay-policy=no-user-gesture-required";
 
@@ -68,6 +85,45 @@ fn delete_cookies(app: &AppHandle, url: &str) {
             let _ = w.delete_cookie(c);
         }
     }
+}
+
+/// Changed when an update should give YouTube a fresh visitor identity: 1.0.27, after the
+/// "slow down" checks seen with 1.0.25–1.0.26.
+const YT_FRESH_ID: &str = "1.0.27";
+
+/// The cookies YouTube recognises this visitor by. Not the sign-in (SID, SAPISID, LOGIN_INFO…),
+/// not the consent (CONSENT, SOCS), not YouTube's preferences (PREF).
+fn yt_visitor_cookie(name: &str) -> bool {
+    matches!(name, "VISITOR_INFO1_LIVE" | "VISITOR_PRIVACY_METADATA" | "YSC" | "__Secure-ROLLOUT_TOKEN" | "__Secure-YEC" | "GPS" | "DEVICE_INFO")
+        || name.starts_with("ST-")
+}
+
+/// Once per `YT_FRESH_ID` (the first start after that update): YouTube's visitor cookies are
+/// deleted and its storage in the hidden YouTube pages emptied, so YouTube sees a new visitor.
+/// Every sign-in (YouTube, SoundCloud, Spotify, TikTok) and Wallplayer's own data stay.
+/// Must run in a task of its own: reading cookies blocks (and deadlocks on the main thread on Windows).
+pub async fn fresh_youtube_once(app: &AppHandle) {
+    let Ok(dir) = app.path().app_config_dir() else { return };
+    let mark = dir.join("youtube-fresh");
+    if std::fs::read_to_string(&mark).map(|s| s.trim() == YT_FRESH_ID).unwrap_or(false) {
+        return;
+    }
+    let Some(w) = app.get_webview_window("main") else { return };
+    let mut gone: Vec<(String, String)> = Vec::new();
+    for u in ["https://www.youtube.com", "https://music.youtube.com", "https://youtube.com"] {
+        let Ok(url) = Url::parse(u) else { continue };
+        let Ok(list) = w.cookies_for_url(url) else { continue };
+        for c in list {
+            let id = (c.name().to_string(), c.domain().unwrap_or("").to_string());
+            if yt_visitor_cookie(c.name()) && !gone.contains(&id) && w.delete_cookie(c).is_ok() {
+                gone.push(id);
+            }
+        }
+    }
+    crate::ytbridge::wipe_storage_next();
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(&mark, YT_FRESH_ID);
+    eprintln!("[net] fresh YouTube visitor: {} visitor cookies cleared, sign-ins kept", gone.len());
 }
 
 /// The signed-in YouTube session (cookie header + SAPISID) from the in-app browser, for personalised YouTube Music requests.
@@ -154,7 +210,7 @@ fn browser_window(app: &AppHandle, label: &str, url: &str, title: &str, w: f64, 
         .title(title)
         .inner_size(w, h)
         .center()
-        .user_agent(UA)
+        .user_agent(ua())
         .additional_browser_args(BROWSER_ARGS)
         .build()
         .map_err(|e| e.to_string())?;
@@ -304,7 +360,7 @@ pub async fn spotify_connect(app: AppHandle, client_id: String) -> Result<(), St
         .title("Connect Spotify")
         .inner_size(520.0, 780.0)
         .center()
-        .user_agent(UA)
+        .user_agent(ua())
         .additional_browser_args(BROWSER_ARGS)
         .on_navigation(move |u| {
             if u.as_str().starts_with(SP_REDIRECT) {
@@ -550,4 +606,19 @@ pub async fn spotify_collections(app: &AppHandle, q: &str) -> Result<Vec<Collect
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod fresh_tests {
+    use super::yt_visitor_cookie;
+
+    #[test]
+    fn only_visitor_cookies_go() {
+        for gone in ["VISITOR_INFO1_LIVE", "VISITOR_PRIVACY_METADATA", "YSC", "__Secure-ROLLOUT_TOKEN", "ST-1b2c3d"] {
+            assert!(yt_visitor_cookie(gone), "{gone}");
+        }
+        for kept in ["SID", "HSID", "SSID", "APISID", "SAPISID", "__Secure-1PSID", "__Secure-3PSID", "__Secure-3PAPISID", "SIDCC", "LOGIN_INFO", "CONSENT", "SOCS", "PREF"] {
+            assert!(!yt_visitor_cookie(kept), "{kept}");
+        }
+    }
 }

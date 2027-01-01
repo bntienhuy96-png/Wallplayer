@@ -3,6 +3,53 @@
 Each section is the release notes of one version. The release workflow publishes
 the section that matches the version in `src-tauri/Cargo.toml`.
 
+## 1.0.27
+
+### New
+- Search works like YouTube's own apps and NewPipe, FreeTube or Metrolist: typing only suggests, and the home content (Recently played, Music for you) stays on screen. Press Enter, the new "Enter ↵" button in the field, or a suggestion to search; the results then take the place of the home content. Clearing the field brings the home content back.
+- Typing suggestions are back, two kinds in one row:
+  - Yours, with a clock icon, shown as you type, with no request at all: searches you made before, singers and songs you played, liked songs and saved playlists. Typing without accents finds words with accents ("nang tho" → "Nàng Thơ"). Kept only on your PC.
+  - YouTube Music's, 0.3 s after you stop typing. Typing on reuses the list already received while it still gives 3 suggestions or more, and a phrase asked is remembered for a day, so most keystrokes ask YouTube nothing.
+
+### Changed
+- The first start of this version clears the cookies YouTube recognises a visitor by (and YouTube's own storage in Wallplayer's hidden YouTube pages), so YouTube sees a new visitor. Every sign-in (YouTube, SoundCloud, Spotify, TikTok) and all of Wallplayer's own data stay.
+
+## 1.0.26
+
+### Changed
+- YouTube is now asked by Wallplayer's own web engine, the one that plays the videos: every YouTube request (search, playlists, radio, captions, music-video lookups) is sent from two hidden, almost empty YouTube pages inside Wallplayer, with your own YouTube cookies. YouTube gets exactly what it gets from YouTube Music in a browser, instead of requests from a program that only said it was a browser.
+- A search asks YouTube once instead of five times: albums and playlists come with the songs, the full lists load when you open the Playlists tab, and the typing suggestions are no longer asked for. Wallplayer searches when you stop typing for 0.6 s, from 2 letters.
+- On Windows, Wallplayer's web views now say the real version of the WebView2 engine they run on, instead of Chrome 131 (2024).
+- If YouTube still asks Wallplayer to slow down, the message says to wait a few minutes or to sign in to YouTube (Settings → Accounts), which YouTube trusts more.
+
+Playback is not affected: music and videos still play in YouTube's own player, with or without ads exactly as before.
+
+## 1.0.25
+
+### Changed
+- Wallplayer now asks YouTube, LRCLIB and the other lyric and translation services the way a normal browser does, so they are less likely to block it when many people use the app:
+  - The background requests (search, lyrics, captions, translation) no longer carry Wallplayer's name: they use the same browser identity as Wallplayer's YouTube players. LRCLIB, which asks apps to name themselves, still gets Wallplayer's name, version and link.
+  - YouTube requests use the web client version and region YouTube's own site uses today, read from YouTube once every 12 hours, instead of a version fixed in the app two years ago.
+  - Captions are read the way the YouTube website shows its transcript, no longer through the YouTube phone-app interface.
+- Lyrics, word timings, translations, captions and music-video lookups are kept on your PC for up to 30 days, and searches for 15 minutes: a song played again shows its lyrics at once and asks nothing online.
+- If a service answers that Wallplayer asks too often, Wallplayer leaves that service alone for a while (1, 2, 4… minutes, at most 30) and uses the other sources meanwhile, instead of asking again. At most 3 requests go to the same service at a time.
+
+Playback is not affected: music and videos still play in YouTube's own player, with or without ads exactly as before (none with YouTube Premium).
+
+## 1.0.24
+
+### Fixed
+- Stutter, worst on high-refresh screens: every frame, the edge light made the page restyle all of its 3,000+ elements (about 11 ms a frame, more than a 200 Hz screen gives). The light now changes only itself, and the moving parts (edge light, comets, lyric fill) are drawn at most about 60 times a second. Music videos keep their own frame rate and the music is not touched. On a 200 Hz screen Wallplayer now uses about half the processor time it did.
+- Music videos stuck at 360p: when YouTube sees dropped frames it remembers it and keeps every video at 360p for 30 days, whatever "Video quality" says, and the stutter above left that note behind. Wallplayer now clears it each time a YouTube player starts, so the quality you chose is used again (YouTube still steps down during a song if frames really drop).
+
+### Changed
+- Video quality: 1440p is now called 2K.
+
+## 1.0.23
+
+### Fixed
+- Lyrics set to "Bottom" on landscape screens were hidden behind the Windows taskbar. They now sit higher, just above a standard taskbar. Thanks to @bntienhuy96-png (#5).
+
 ## 1.0.22
 
 ### New

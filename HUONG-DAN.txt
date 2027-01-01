@@ -105,7 +105,7 @@ cũng được), nội dung bên phải. Esc hoặc bấm ra ngoài để đóng
   Nhiều màn hình (khay hệ thống → "Fill other displays"): các màn còn lại hiện cùng giao diện theo cài đặt
   của màn chính, không có thanh phát và không phát tiếng. Playlist và cover flow ở màn phụ bấm được: bài bạn
   chọn sẽ phát ở màn chính.
-  Video quality (YouTube): Auto, 360p … 4K (YouTube chọn mức gần nhất mà video thật sự có).
+  Video quality (YouTube): Auto, 360p … 2K (1440p), 4K (YouTube chọn mức gần nhất mà video thật sự có).
 - Đồng hồ: bật/tắt; 7 kiểu Tall, Outline, Thin, Rounded, Serif, Bold, Mono;
   vị trí Top / Top left / Top right / Bottom left / Bottom right.
 - Lời bài hát: Style Player (karaoke) hoặc YouTube captions (phụ đề nền đen);
@@ -125,7 +125,8 @@ cũng được), nội dung bên phải. Esc hoặc bấm ra ngoài để đóng
 NHẸ MÁY (Cài đặt → Hiệu năng)
 - Dừng nhạc: viền sáng và nền chậm dần rồi đứng yên, app thôi vẽ hẳn. Phát lại là chạy tiếp ngay.
 - Power: Auto (mặc định) = tự nhẹ đi khi laptop chạy pin hoặc bật Energy Saver; Full = luôn đẹp nhất;
-  Saver = luôn nhẹ. Khi nhẹ: 30 khung hình/giây, video nền tối đa 720p.
+  Saver = luôn nhẹ. Khi nhẹ: 30 khung hình/giây, video nền tối đa 720p. Full: phần chuyển động
+  (viền sáng, sao chổi, chữ lyrics) tối đa khoảng 60 khung hình/giây, kể cả trên màn 120–240 Hz.
 - "Rest behind full-screen and maximised windows" (mặc định bật): khi game, phim toàn màn hình hoặc một
   cửa sổ phóng to che kín màn hình, Wallplayer ngừng vẽ và tạm dừng video nền ở màn hình đó (nhạc vẫn phát).
   Thu nhỏ cửa sổ là chạy lại. Tắt mục này nếu bạn dùng cửa sổ trong suốt và muốn thấy nền chạy phía sau.
@@ -234,6 +235,17 @@ QUYỀN RIÊNG TƯ
 - Không có tài khoản, không thống kê, không gửi gì cho tác giả. Chỉ tự kết nối GitHub một lần khi mở để kiểm tra
   bản mới (tắt được). Các dịch vụ khác (YouTube, SoundCloud, Spotify, lời bài hát, dịch) chỉ dùng khi bạn dùng
   tính năng đó. Tắt tìm lời bài hát: Cài đặt → Lời bài hát → "Tìm lời bài hát trên mạng". Chi tiết: PRIVACY.md trên GitHub.
+- Wallplayer hỏi YouTube bằng chính trình duyệt bên trong app (cái phát video), từ hai trang YouTube ẩn, với cookie
+  YouTube của bạn: giống hệt YouTube Music trên trình duyệt. Mỗi lần tìm chỉ hỏi YouTube một lần; danh sách album và
+  playlist đầy đủ tải khi bạn mở tab Playlist. Nếu YouTube vẫn yêu cầu chậm lại: chờ vài phút, hoặc đăng nhập YouTube
+  (Cài đặt → Tài khoản).
+- Tìm kiếm: gõ chỉ hiện gợi ý; bấm Enter (hoặc bấm một gợi ý) mới tìm.
+- Gợi ý khi gõ: của bạn trước (icon đồng hồ: những lần tìm trước, ca sĩ và bài đã nghe, bài đã thích, playlist đã lưu;
+  chỉ lưu trên máy, hiện ngay), rồi gợi ý của YouTube Music khi bạn ngừng gõ (thường dùng lại danh sách đã có, nên ít
+  khi phải hỏi YouTube).
+- Lời bài hát, bản dịch, phụ đề và MV tìm được lưu trên máy tối đa 30 ngày (kết quả tìm kiếm: 15 phút), nên nghe lại
+  một bài thì không phải hỏi mạng nữa. Nếu một dịch vụ báo Wallplayer hỏi quá nhiều, Wallplayer để yên dịch vụ đó vài
+  phút và dùng nguồn khác trong lúc chờ.
 
 CONTINUE PLAYING (danh sách bên trái)
 - Bấm vào MỘT bài YouTube (trong kết quả search hoặc trong History Playing) → bài phát ngay, danh sách bên trái thành
