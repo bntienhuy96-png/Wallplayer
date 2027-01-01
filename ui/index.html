@@ -926,6 +926,7 @@ button.tta:hover b{text-decoration:underline;text-underline-offset:.25rem}
       <button class="b sm" id="eyeBtn" title="Cover flow"></button>
       <button class="b sm" id="listBtn" title="Playlist"></button>
       <button class="b sm" id="dimBtn" title="Dim wallpaper"></button>
+      <button class="b sm" id="iconsBtn" title="Show / hide desktop icons" style="display:none"></button>
       <button class="b sm" id="volBtn" title="Volume (scroll)"></button>
       <button class="b sm" id="moreBtn" title="Settings"></button>
     </div>
@@ -1059,6 +1060,7 @@ const I = {
   more:'<svg class="ico f" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
   lyrics:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>',
   bars:'<svg class="ico" viewBox="0 0 24 24"><path d="M6 17V9M10 17V5M14 17v-6M18 17V8"/><path d="M4 20.5h16" opacity=".5"/></svg>',
+  grid:'<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"/></svg>',
   moon:'<svg class="ico" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   vol:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/></svg>',
   mute:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>',
@@ -3832,6 +3834,9 @@ async function loadMonitors(){
 $('#moreBtn').onclick = e => { e.stopPropagation(); openAppPop() };
 $('#listBtn').onclick = () => { S.qOff = !S.qOff; applyToggles() };
 $('#dimBtn').onclick = () => { S.dim = !S.dim; applyToggles() };
+/* toolbar button: show / hide the Windows desktop icons (same switch as Settings → Hide desktop icons) */
+function renderIconsBtn(){ const b = $('#iconsBtn'); b.innerHTML = I.grid; b.style.display = T && OS !== 'linux' ? '' : 'none'; const shown = S.ui.hide_icons === false; b.classList.toggle('on', shown); b.title = shown ? 'Hide desktop icons' : 'Show desktop icons' }
+$('#iconsBtn').onclick = async () => { try { S.ui = await invoke('set_icons_hidden', {on: S.ui.hide_icons === false}); iconsToast(S.ui.hide_icons) } catch(err){ toast(String(err)) } };
 $('#mvBtn').onclick = toggleMV;
 const setVol = () => { YTA.vol(); SCW.vol(); LOC.vol(); if (S.src === 'tt') TT.vol(); applyToggles() };
 const sysVol = () => !!T && S.src === 'system';
@@ -3998,7 +4003,7 @@ const KEYS = {
 };
 const keyRec = k => `<span class="keys keybind"><button class="kbtn ${S.binding === k ? 'rec' : ''}" data-bind="${k}">${S.binding === k ? (KEYS[k].mouse ? 'Press a key or mouse button…' : 'Press a key…') : keyLabel(KEYS[k].get())}</button>`
   + `<button class="chip" data-bindreset="${k}" title="Back to ${esc(keyLabel(KEYS[k].def))}">Reset</button></span>`;
-const iconsToast = hidden => toast(hidden ? 'Desktop icons hidden · the player takes the clicks' : 'Desktop icons shown · only the icons take the clicks');
+const iconsToast = hidden => { S.ui.hide_icons = hidden; renderIconsBtn(); toast(hidden ? 'Desktop icons hidden · the player takes the clicks' : 'Desktop icons shown · only the icons take the clicks') };
 const keyLabel = k => (k || '').replace(/Mouse:Middle/, 'Middle click').replace(/Mouse:X1/, 'Mouse back button').replace(/Mouse:X2/, 'Mouse forward button').replace(/\+/g, ' + ').replace(/Super/, OS === 'macos' ? '⌘' : OS === 'linux' ? 'Super' : 'Win').replace(/\bKey([A-Z])\b/, '$1').replace(/\bDigit(\d)\b/, '$1')
   .replace(OS === 'macos' ? /\b(Ctrl|Alt|Shift)\b/g : /(?!)/, m => ({Ctrl: '⌃', Alt: '⌥', Shift: '⇧'})[m] || m);
 async function applyKey(k, spec){
@@ -4264,13 +4269,14 @@ async function boot(){
     invoke('get_icons_key').then(k => { S.iconsKey = k; if ($('#appPop').classList.contains('open')) renderAppPop() }).catch(() => {});
     listen('desk-mouse', e => deskMouse(e.payload));
     listen('peek-ended', () => app.classList.remove('searching'));
-    listen('mode-changed', e => { S.ui = e.payload });
+    listen('mode-changed', e => { S.ui = e.payload; renderIconsBtn() });
     listen('accounts-changed', async () => { await refreshAccounts(); ghAfterSignIn() });
     listen('monitor-changed', () => loadMonitors());
     listen('toast', e => toast(e.payload));
     listen('mirror-hello', () => mirrorSync(true));
     listen('mirror-cmd', e => onMirrorCmd(e.payload));
     try { S.ui = await invoke('get_state') } catch(e){}
+    renderIconsBtn();
     refreshAccounts();
     S.qKind = 'history'; setTrack(null); setAccent(null); setWallArt(null);
   } else {
