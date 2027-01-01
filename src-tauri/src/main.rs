@@ -458,6 +458,12 @@ async fn save_playlist(app: AppHandle, id: String) -> Result<(), String> {
     net::ytm_save_playlist(&id).await
 }
 
+/// The page's clickable areas (player bar, open menus) for when the desktop icons are shown.
+#[tauri::command]
+fn set_click_zones(zones: Vec<[i32; 4]>) {
+    deskmouse::set_zones(zones);
+}
+
 /// Like / un-like a song on the signed-in YouTube Music account.
 #[tauri::command]
 async fn rate_song(app: AppHandle, id: String, like: bool) -> Result<(), String> {
@@ -1024,6 +1030,7 @@ fn main() {
             browse_artist,
             suggest,
             rate_song,
+            set_click_zones,
             lyrics,
             lyrics_search,
             lyrics_words,

@@ -1701,7 +1701,7 @@ function renderAppPop(){
   } else {
     body = grp('Language', `<div class="sr"><div class="chips"><button class="chip ${I18N.lang === 'en' ? 'on' : ''}" data-lang="en">English</button><button class="chip ${I18N.lang === 'vi' ? 'on' : ''}" data-lang="vi">Tiếng Việt</button></div></div>`)
       + (T ? grp('Desktop', row('Start with Windows', tg(!!S.ui.autostart, 'data-sa="autostart"'), 'Opens by itself when you turn on the PC')
-          + (OS !== 'linux' ? row('Hide desktop icons', tg(S.ui.hide_icons !== false, 'data-sa="icons"'), 'On: the player takes the clicks. Off: the icons show and only they take the clicks') : '')) : '')
+          + (OS !== 'linux' ? row('Hide desktop icons', tg(S.ui.hide_icons !== false, 'data-sa="icons"'), 'On: the player takes the clicks. Off: the icons show; the player bar and menus still work') : '')) : '')
       + grp('Shortcuts', row('Search from anywhere', keyRec('search')) + (T && OS !== 'linux' ? row('Show / hide desktop icons', keyRec('icons')) : ''))
       + grp('Updates', row('Check when Wallplayer starts', tg(UP.auto, 'data-t="autoup"')) + `<div class="sr col"><span class="sl"><small id="upNow">${upText()}</small></span><div class="chips" id="upBtns">${upBtns()}</div></div>`)
       + (T ? grp('Support', `<div class="sr col"><span class="sl"><b>Star Wallplayer on GitHub</b><small id="ghNow">${ghText()}</small></span><div class="chips" id="ghBtns">${ghBtns()}</div></div>` + row('Share with friends', `<button class="abtn" data-gh="copy">Copy link</button>`, 'Copies the GitHub link to Wallplayer')) : '')
@@ -3834,6 +3834,23 @@ async function loadMonitors(){
 $('#moreBtn').onclick = e => { e.stopPropagation(); openAppPop() };
 $('#listBtn').onclick = () => { S.qOff = !S.qOff; applyToggles() };
 $('#dimBtn').onclick = () => { S.dim = !S.dim; applyToggles() };
+/* desktop icons shown: the skin is under them, but the player bar and open menus still take the mouse.
+   Tell Windows where they are (window pixels); it sends only clicks there to the page. */
+let zoneKey = '';
+function pushZones(){
+  if (!T || MIRROR || OS !== 'windows') return;
+  let z = [];
+  if (S.ui.hide_icons === false){
+    const d = window.devicePixelRatio || 1;
+    for (const e of document.querySelectorAll('#bar, .menu.open')){
+      const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') continue;
+      z.push([Math.round(r.left * d), Math.round(r.top * d), Math.round(r.width * d), Math.round(r.height * d)]);
+    }
+  }
+  const k = JSON.stringify(z); if (k === zoneKey) return; zoneKey = k;
+  invoke('set_click_zones', {zones: z}).catch(() => {});
+}
+setInterval(pushZones, 250);
 /* toolbar button: show / hide the Windows desktop icons (same switch as Settings → Hide desktop icons) */
 function renderIconsBtn(){ const b = $('#iconsBtn'); b.innerHTML = I.grid; b.style.display = T && OS !== 'linux' ? '' : 'none'; const shown = S.ui.hide_icons === false; b.classList.toggle('on', shown); b.title = shown ? 'Hide desktop icons' : 'Show desktop icons' }
 $('#iconsBtn').onclick = async () => { try { S.ui = await invoke('set_icons_hidden', {on: S.ui.hide_icons === false}); iconsToast(S.ui.hide_icons) } catch(err){ toast(String(err)) } };
@@ -4003,7 +4020,7 @@ const KEYS = {
 };
 const keyRec = k => `<span class="keys keybind"><button class="kbtn ${S.binding === k ? 'rec' : ''}" data-bind="${k}">${S.binding === k ? (KEYS[k].mouse ? 'Press a key or mouse button…' : 'Press a key…') : keyLabel(KEYS[k].get())}</button>`
   + `<button class="chip" data-bindreset="${k}" title="Back to ${esc(keyLabel(KEYS[k].def))}">Reset</button></span>`;
-const iconsToast = hidden => { S.ui.hide_icons = hidden; renderIconsBtn(); toast(hidden ? 'Desktop icons hidden · the player takes the clicks' : 'Desktop icons shown · only the icons take the clicks') };
+const iconsToast = hidden => { S.ui.hide_icons = hidden; renderIconsBtn(); toast(hidden ? 'Desktop icons hidden · the player takes the clicks' : 'Desktop icons shown · the player bar and menus still work (Ctrl+Alt+D hides the icons)') };
 const keyLabel = k => (k || '').replace(/Mouse:Middle/, 'Middle click').replace(/Mouse:X1/, 'Mouse back button').replace(/Mouse:X2/, 'Mouse forward button').replace(/\+/g, ' + ').replace(/Super/, OS === 'macos' ? '⌘' : OS === 'linux' ? 'Super' : 'Win').replace(/\bKey([A-Z])\b/, '$1').replace(/\bDigit(\d)\b/, '$1')
   .replace(OS === 'macos' ? /\b(Ctrl|Alt|Shift)\b/g : /(?!)/, m => ({Ctrl: '⌃', Alt: '⌥', Shift: '⇧'})[m] || m);
 async function applyKey(k, spec){
