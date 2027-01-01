@@ -244,6 +244,10 @@ ON THE DESKTOP (tray icon, right-click)
     work (Windows). The rest stays a moving wallpaper behind them (Ctrl + Alt + Space brings it forward).
   The icons come back when you quit. (If Wallplayer was ended from Task Manager and the icons are still
   hidden: start Wallplayer and press Ctrl + Alt + D, or right-click the desktop → View → Show desktop icons.)
+  Chosen icons (Windows only): under Settings → General → Icon choice pick "Chosen icons" and tick the
+  icons to keep. With the switch on, the ticked icons show and every other one is hidden; off, all show.
+  New or renamed icons stay hidden until you tick them. Hidden icons can still be selected with the
+  keyboard or Ctrl + A. The icons that show take the mouse, as when all icons show.
 - The old "Behind desktop icons" switch is gone: Wallplayer always sits behind the icons now.
 - "Start with Windows": starts Wallplayer when you sign in (also in Settings → General). It waits for the
   desktop to be ready before going behind the icons. If you move the Wallplayer folder, open Wallplayer once

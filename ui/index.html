@@ -596,6 +596,10 @@ img{display:block}
 #appPop .sl b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #appPop .sl small{font-size:.98rem;font-weight:400;color:var(--txt3);line-height:1.4}
 #appPop .sr .chips{padding:0}
+#appPop .icl{display:flex;flex-direction:column;gap:.3rem;max-height:16rem;overflow-y:auto}
+.icl .chip{flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icl .chip::before{content:"✓";display:inline-block;width:1.6rem;visibility:hidden}
+.icl .chip.on::before{visibility:visible}
 #appPop .sr input[type=range]{width:18rem;accent-color:rgb(var(--accent))}
 #appPop .sr .sw{padding:0}
 #appPop .sr .bgq{padding:0}
@@ -996,7 +1000,7 @@ const I18N = (() => {
   let saved = null; try { saved = (JSON.parse(localStorage.getItem('wp.look') || '{}') || {}).lang } catch(e){}
   const lang = saved || (/^vi\b/i.test(navigator.language || '') ? 'vi' : 'en');
   const V = window.WP_VI || {dict: {}, patterns: []};
-  const NOTR = '#qlist .qm,#flow,#tpTitle,.tpH,.tpB,.tpv,#lyrics2,#npTitle,#npSub,#rTop,#rSongs,#rEnt,#rCols,#rSug,#rFeed .rrow,#clock,.upNotes,#lyrList .lv,#mvPick .tip,.bgv,#flowLabel,svg,script,style,textarea,.selftest';
+  const NOTR = '#qlist .qm,#flow,#tpTitle,.tpH,.tpB,.tpv,#lyrics2,#npTitle,#npSub,#rTop,#rSongs,#rEnt,#rCols,#rSug,#rFeed .rrow,#clock,.upNotes,#lyrList .lv,#mvPick .tip,.bgv,#flowLabel,svg,script,style,textarea,.selftest,.icn';
   const tr0 = t => {
     if (lang !== 'vi' || !t) return t; const k = t.trim(); if (!k) return t;
     const v = V.dict[k]; if (v != null) return t.replace(k, v);
@@ -1630,7 +1634,7 @@ const SET_TABS = [
   null,
   ['perf', 'Performance', '#ffd23d|#e8a90c', 'power battery saver energy pin tiết kiệm năng lượng startup priority khởi động ưu tiên'],
   ['acc', 'Accounts', '#5aa8ff|#2a6fdc', 'youtube soundcloud spotify sign in đăng nhập tài khoản'],
-  ['general', 'General', '#a3a3aa|#6e6e76', 'language english vietnamese updates shortcut quit privacy desktop icons ngôn ngữ tiếng việt cập nhật phím tắt thoát github star support rating đánh sao ủng hộ']
+  ['general', 'General', '#a3a3aa|#6e6e76', 'language english vietnamese updates shortcut quit privacy desktop icons all chosen chọn tất cả ngôn ngữ tiếng việt cập nhật phím tắt thoát github star support rating đánh sao ủng hộ']
 ];
 const SET = {q: ''};
 const ISL_MODES = [['auto', 'Automatic'], ['button', 'Only when collapsed'], ['off', 'Off']];
@@ -1646,6 +1650,18 @@ function renderAppPop(){
   const row = (label, ctl, note) => `<div class="sr"><span class="sl">${label}${note ? `<small>${note}</small>` : ''}</span>${ctl || ''}</div>`;
   const col = (label, ctl, note) => `<div class="sr col"><span class="sl">${label}${note ? `<small>${note}</small>` : ''}</span>${ctl}</div>`;
   const grp = (title, rows) => `<section class="sg">${title ? `<h4>${title}</h4>` : ''}<div class="sc">${rows}</div></section>`;
+  // Windows: what "Hide desktop icons" hides: every icon, or those not ticked here
+  const iconChoice = () => {
+    const pick = !!S.ui.icons_pick, chip = (on, a, n) => `<button class="chip ${on ? 'on' : ''}" data-sa="${a}" aria-pressed="${on}">${n}</button>`;
+    let list = '';
+    if (pick){
+      if (!S.icons){ loadIcons(); list = '<div class="lnote">Reading the desktop icons…</div>' }
+      else if (!S.icons.names.length) list = '<div class="lnote">No icons found on the desktop</div>';
+      else list = `<div class="icl">${S.icons.names.map((n, i) => { const on = S.icons.shown.includes(n); return `<button class="chip wide ${on ? 'on' : ''}" role="checkbox" aria-checked="${on}" data-sa="icontick" data-i="${i}"><span class="icn">${esc(n)}</span></button>` }).join('')}</div>`;
+      list += '<div class="chips"><button class="chip" data-sa="iconsref">Refresh list</button></div>';
+    }
+    return col('Icon choice', `<div class="chips">${chip(!pick, 'iconsall', 'All icons')}${chip(pick, 'iconspick', 'Chosen icons')}</div>${list}`, pick ? 'Ticked icons stay shown; the rest are hidden' : '');
+  };
   const editBtn = t => `<button class="abtn" data-edit="${t}">Font, colour &amp; glass…</button>`;
   let body = '';
   if (tab === 'play'){
@@ -1702,13 +1718,15 @@ function renderAppPop(){
     body = `<div id="accSlot"></div>`;
   } else {
     body = grp('Language', `<div class="sr"><div class="chips"><button class="chip ${I18N.lang === 'en' ? 'on' : ''}" data-lang="en">English</button><button class="chip ${I18N.lang === 'vi' ? 'on' : ''}" data-lang="vi">Tiếng Việt</button></div></div>`)
-      + (T ? grp('Desktop', row('Start with Windows', tg(!!S.ui.autostart, 'data-sa="autostart"'), 'Opens by itself when you turn on the PC')
-          + (OS !== 'linux' ? row('Hide desktop icons', tg(S.ui.hide_icons !== false, 'data-sa="icons"'), 'On: the player takes the clicks. Off: the icons show; the player bar and menus still work') : '')) : '')
+      + (T || window.__iconsDemo ? grp('Desktop', row('Start with Windows', tg(!!S.ui.autostart, 'data-sa="autostart"'), 'Opens by itself when you turn on the PC')
+          + (OS !== 'linux' ? row('Hide desktop icons', tg(S.ui.hide_icons !== false, 'data-sa="icons"'), S.ui.icons_pick ? 'On: only the chosen icons show. Off: all icons show' : 'On: the player takes the clicks. Off: the icons show; the player bar and menus still work') : '')
+          + (OS === 'windows' ? iconChoice() : '')) : '')
       + grp('Shortcuts', row('Search from anywhere', keyRec('search')) + (T && OS !== 'linux' ? row('Show / hide desktop icons', keyRec('icons')) : ''))
       + grp('Updates', row('Check when Wallplayer starts', tg(UP.auto, 'data-t="autoup"')) + `<div class="sr col"><span class="sl"><small id="upNow">${upText()}</small></span><div class="chips" id="upBtns">${upBtns()}</div></div>`)
       + (T ? grp('Support', `<div class="sr col"><span class="sl"><b>Star Wallplayer on GitHub</b><small id="ghNow">${ghText()}</small></span><div class="chips" id="ghBtns">${ghBtns()}</div></div>` + row('Share with friends', `<button class="abtn" data-gh="copy">Copy link</button>`, 'Copies the GitHub link to Wallplayer')) : '')
       + grp('', row('Privacy policy', `<button class="abtn" id="privBtn">Open</button>`) + row('Self-test', `<button class="abtn" id="selfTestBtn">Run (Ctrl+Shift+D)</button>`) + (T ? row('Quit Wallplayer', `<button class="abtn warn" data-sa="quit">Quit</button>`) : ''));
   }
+  const oldList = pop.querySelector('.icl'), listTop = oldList ? oldList.scrollTop : 0;
   const nav = SET_TABS.filter(x => !x || x[0] !== 'island' || ISLAND_ENABLED).map(x => x ? `<button class="sn ${x[0] === tab ? 'on' : ''}" data-tab="${x[0]}" data-kw="${esc(plainText(x[1] + ' ' + x[3] + ' ' + ((window.WP_VI && WP_VI.dict[x[1]]) || '')))}">${setTile(x[0], x[2])}<span>${x[1]}</span></button>` : '<div class="snsep"></div>').join('');
   const title = (SET_TABS.find(x => x && x[0] === tab) || [])[1] || '';
   pop.innerHTML = `<nav class="snav"><div class="stop"><button class="sclose" title="Close"></button></div>
@@ -1717,9 +1735,24 @@ function renderAppPop(){
     <div class="sbody" data-tab="${tab}"><h2>${title}</h2>${body}</div>`;
   filterSettings();
   pop.querySelector('.sbody').scrollTop = keep;
+  if (listTop && pop.querySelector('.icl')) pop.querySelector('.icl').scrollTop = listTop;
   if (tab === 'acc'){ const acc = $('#accMenu'); acc.classList.add('inset'); $('#accSlot').appendChild(acc); renderAccounts(); refreshAccounts() }
   if (tab === 'wall' || tab === 'amb') setTimeout(loadMonitors, 0);
   if ($('#ghBtns')) ghRefresh();
+}
+async function loadIcons(){
+  if (loadIcons.busy) return; loadIcons.busy = true;
+  try { S.icons = T ? await invoke('desktop_icons') : window.__iconsDemo(); if ($('#appPop').classList.contains('open')) renderAppPop() }
+  catch(err){ toast(String(err)) }
+  loadIcons.busy = false;
+}
+// tick = the icon stays shown; saved at once. Names no longer on the desktop stay in the stored list.
+async function tickIcon(i){
+  const list = S.icons; if (!list) return;
+  const n = list.names[i], was = list.shown;
+  const paint = () => document.querySelectorAll('#appPop .icl .chip').forEach(b => { const on = list.shown.includes(list.names[+b.dataset.i]); b.classList.toggle('on', on); b.setAttribute('aria-checked', on) });
+  list.shown = was.includes(n) ? was.filter(x => x !== n) : [...was, n]; paint();
+  try { S.ui = await invoke('set_icons_pick', {pick: true, shown: list.shown}) } catch(err){ list.shown = was; paint(); toast(String(err)) }
 }
 // lower case, no accents: "loi" finds "Lời bài hát"
 const plainText = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -1732,6 +1765,7 @@ function filterSettings(){
 function openAppPop(tab){
   const m = $('#appPop');
   if (tab) S.setTab = tab; else if (m.classList.contains('open')){ m.classList.remove('open'); return }
+  S.icons = null;   // read the desktop again each time the panel opens
   closeMenus(m); app.classList.remove('searching'); renderAppPop(); m.classList.add('open');
 }
 
@@ -3531,7 +3565,7 @@ async function openLyricsPanel(){
   }
 }
 // settings: sidebar pages, and the things that used to be in the ··· menu
-async function settingsAct(a){
+async function settingsAct(a, el){
   if (a === 'open'){ if (S.track) openExternal(platformUrl(effectivePlatform(), S.track)); return }
   if (a === 'lyrpanel'){ closeMenus(); openLyricsPanel(); return }
   if (a === 'mv') toggleMV();
@@ -3542,6 +3576,9 @@ async function settingsAct(a){
   else if (a === 'shuf'){ if (S.src === 'system') invoke('media_control', {action: 'shuffle'}).catch(err => toast(String(err))); else { S.shuffle = !S.shuffle; toast(S.shuffle ? 'Shuffle on' : 'Shuffle off') } }
   else if (a === 'autohigh'){ try { S.ui = await invoke('set_autostart_high', {on: !S.ui.autostart_high}); toast(S.ui.autostart_high ? 'Wallplayer opens first when you sign in' : 'Wallplayer opens with the other startup apps') } catch(err){ toast(String(err)) } }
   else if (a === 'icons'){ try { S.ui = await invoke('set_icons_hidden', {on: S.ui.hide_icons === false}); iconsToast(S.ui.hide_icons) } catch(err){ toast(String(err)) } }
+  else if (a === 'iconsall' || a === 'iconspick'){ try { S.ui = await invoke('set_icons_pick', {pick: a === 'iconspick', shown: null}); S.icons = null; renderIconsBtn() } catch(err){ toast(String(err)) } }
+  else if (a === 'iconsref'){ loadIcons(); return }
+  else if (a === 'icontick'){ tickIcon(+el.dataset.i); return }
   else if (a === 'quit'){ invoke('quit_app'); return }
   else if (a === 'dim'){ S.dim = !S.dim; applyToggles() }
   else if (a === 'lymode') setLyricsMode(!app.classList.contains('lyricsmode'));
@@ -3552,7 +3589,7 @@ $('#appPop').addEventListener('click', e => {
   if (e.target.closest('.sclose')){ e.stopPropagation(); closeMenus(); return }
   const nb = e.target.closest('.sn[data-tab]'); if (nb){   // only the list on the left (the panel body carries data-tab too)
   e.stopPropagation(); if (S.binding) stopBinding(); S.setTab = nb.dataset.tab; renderAppPop(); return }
-  const sa = e.target.closest('[data-sa]'); if (sa){ e.stopPropagation(); settingsAct(sa.dataset.sa); return }
+  const sa = e.target.closest('[data-sa]'); if (sa){ e.stopPropagation(); settingsAct(sa.dataset.sa, sa); return }
   const ed = e.target.closest('[data-edit]'); if (ed){ e.stopPropagation(); closeMenus(); openEditor(ed.dataset.edit); return }
   const kb = e.target.closest('[data-bind]'); if (kb){ e.stopPropagation(); S.binding === kb.dataset.bind ? stopBinding() : startBinding(kb.dataset.bind); return }
   const kr = e.target.closest('[data-bindreset]'); if (kr){ e.stopPropagation(); stopBinding(); applyKey(kr.dataset.bindreset, KEYS[kr.dataset.bindreset].def); return }
@@ -3584,6 +3621,7 @@ $('#appPop').addEventListener('keydown', async e => {
     if (e.key === 'Enter'){ const b = filterSettings(); if (b){ S.setTab = b.dataset.tab; renderAppPop() } }
     else if (e.key === 'Escape'){ if (SET.q){ SET.q = ''; e.target.value = ''; filterSettings() } else closeMenus() }
     return }
+  if (e.key === ' ' && e.target.closest('[role=checkbox]')){ e.stopPropagation(); return }   // Space ticks, not play / pause
   if (e.target.id !== 'bgQ' || e.key !== 'Enter') return;
   const q = e.target.value.trim(); if (!q) return; BGQ.q = q;
   if (!T){ toast('Search works in the Windows app'); return }
@@ -3892,7 +3930,7 @@ let zoneKey = '';
 function pushZones(){
   if (!T || MIRROR || OS !== 'windows') return;
   let z = [];
-  if (S.ui.hide_icons === false){
+  if (S.ui.hide_icons === false || S.ui.icons_pick){   // "Chosen icons": some icons always take the mouse
     const d = window.devicePixelRatio || 1;
     for (const e of document.querySelectorAll('#bar, .menu.open, #app:not(.hide-search) #searchBox, #app.searching #results')){
       const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') continue;
@@ -3904,7 +3942,7 @@ function pushZones(){
 }
 setInterval(pushZones, 250);
 /* toolbar button: show / hide the Windows desktop icons (same switch as Settings → Hide desktop icons) */
-function renderIconsBtn(){ const b = $('#iconsBtn'); b.innerHTML = I.grid; b.style.display = T && OS !== 'linux' ? '' : 'none'; const shown = S.ui.hide_icons === false; b.classList.toggle('on', shown); b.title = shown ? 'Hide desktop icons' : 'Show desktop icons' }
+function renderIconsBtn(){ const b = $('#iconsBtn'); b.innerHTML = I.grid; b.style.display = T && OS !== 'linux' ? '' : 'none'; const shown = S.ui.hide_icons === false; b.classList.toggle('on', shown); b.title = S.ui.icons_pick ? (shown ? 'Show only the chosen icons' : 'Show all desktop icons') : (shown ? 'Hide desktop icons' : 'Show desktop icons') }
 $('#iconsBtn').onclick = async () => { try { S.ui = await invoke('set_icons_hidden', {on: S.ui.hide_icons === false}); iconsToast(S.ui.hide_icons) } catch(err){ toast(String(err)) } };
 $('#mvBtn').onclick = toggleMV;
 const setVol = () => { YTA.vol(); SCW.vol(); LOC.vol(); if (S.src === 'tt') TT.vol(); applyToggles() };
@@ -4072,7 +4110,7 @@ const KEYS = {
 };
 const keyRec = k => `<span class="keys keybind"><button class="kbtn ${S.binding === k ? 'rec' : ''}" data-bind="${k}">${S.binding === k ? (KEYS[k].mouse ? 'Press a key or mouse button…' : 'Press a key…') : keyLabel(KEYS[k].get())}</button>`
   + `<button class="chip" data-bindreset="${k}" title="Back to ${esc(keyLabel(KEYS[k].def))}">Reset</button></span>`;
-const iconsToast = hidden => { S.ui.hide_icons = hidden; renderIconsBtn(); toast(hidden ? 'Desktop icons hidden · the player takes the clicks' : 'Desktop icons shown · the player bar and menus still work (Ctrl+Alt+D hides the icons)') };
+const iconsToast = hidden => { S.ui.hide_icons = hidden; renderIconsBtn(); toast(S.ui.icons_pick ? (hidden ? 'Only the chosen desktop icons show' : 'All desktop icons show') : hidden ? 'Desktop icons hidden · the player takes the clicks' : 'Desktop icons shown · the player bar and menus still work (Ctrl+Alt+D hides the icons)') };
 const keyLabel = k => (k || '').replace(/Mouse:Middle/, 'Middle click').replace(/Mouse:X1/, 'Mouse back button').replace(/Mouse:X2/, 'Mouse forward button').replace(/\+/g, ' + ').replace(/Super/, OS === 'macos' ? '⌘' : OS === 'linux' ? 'Super' : 'Win').replace(/\bKey([A-Z])\b/, '$1').replace(/\bDigit(\d)\b/, '$1')
   .replace(OS === 'macos' ? /\b(Ctrl|Alt|Shift)\b/g : /(?!)/, m => ({Ctrl: '⌃', Alt: '⌥', Shift: '⇧'})[m] || m);
 async function applyKey(k, spec){
