@@ -458,6 +458,13 @@ async fn save_playlist(app: AppHandle, id: String) -> Result<(), String> {
     net::ytm_save_playlist(&id).await
 }
 
+/// Like / un-like a song on the signed-in YouTube Music account.
+#[tauri::command]
+async fn rate_song(app: AppHandle, id: String, like: bool) -> Result<(), String> {
+    net::set_yt_auth(accounts::yt_auth(&app));
+    net::ytm_rate_song(&id, like).await
+}
+
 /// Save the playing list (YouTube songs) as a new private playlist in the signed-in library.
 #[tauri::command]
 async fn create_playlist(app: AppHandle, title: String, ids: Vec<String>) -> Result<String, String> {
@@ -1016,6 +1023,7 @@ fn main() {
             search_rich,
             browse_artist,
             suggest,
+            rate_song,
             lyrics,
             lyrics_search,
             lyrics_words,

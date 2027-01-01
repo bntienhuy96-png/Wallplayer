@@ -3808,7 +3808,17 @@ $('#qRefresh').innerHTML = I.refresh; $('#qSave').innerHTML = I.addQ; $('#qHist'
 $('#playBtn').onclick = togglePlay; $('#nextBtn').onclick = next; $('#prevBtn').onclick = prev;
 $('#repBtn').onclick = () => { S.repeat = {off: 'all', all: 'one', one: 'off'}[S.repeat]; applyToggles();
   toast({off: 'Repeat off', all: 'Repeat all', one: 'Looping this song'}[S.repeat]) };
-$('#likeBtn').onclick = () => { if (!S.track) return; const k = S.track.title + '|' + S.track.artist; S.liked.has(k) ? S.liked.delete(k) : S.liked.add(k); store.set('liked', [...S.liked]); renderLike() };
+$('#likeBtn').onclick = () => {
+  if (!S.track) return; const t = S.track, k = t.title + '|' + t.artist, was = S.liked.has(k);
+  was ? S.liked.delete(k) : S.liked.add(k); store.set('liked', [...S.liked]); renderLike();
+  // YouTube Music songs: also like / un-like on the signed-in account, so the phone sees it
+  if (T && t.play && (t.source === 'ytmusic' || t.source === 'youtube')){
+    invoke('rate_song', {id: t.play, like: !was}).then(() => toast(was ? 'Removed from Liked songs' : 'Added to YouTube Music Liked songs')).catch(e => {
+      was ? S.liked.add(k) : S.liked.delete(k); store.set('liked', [...S.liked]); if (S.track === t) renderLike();
+      toast(String(e) === 'not_signed_in' ? 'Sign in to YouTube (Settings → Accounts) to sync likes' : "Couldn't sync the like to YouTube");
+    });
+  }
+};
 $('#lyrBtn').onclick = e => { e.stopPropagation(); openLyricsPanel() };
 // the edge light on this window's display (each display can be switched off)
 const ambHere = () => S.ambOn && !(S.look.ambOff || {})[PW.monitor || ''];
